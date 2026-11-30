@@ -21,7 +21,8 @@ const PriceCalc = {
   qtysFor(productId, size) {
     const tbl = this.tables[productId];
     if (!tbl) return [];
-    return Object.keys(tbl.matrixTL ? (tbl.matrixTL[size] || {}) : tbl.base).map(Number).sort((a,b)=>a-b);
+    const M = tbl.matrixTL || tbl.matrixIQD;
+    return Object.keys(M ? (M[size] || {}) : tbl.base).map(Number).sort((a,b)=>a-b);
   },
   // Surcharge of one option: plain IQD number (legacy products) or a supplier rule
   _extra(v, size, qty, baseTL) {
@@ -199,6 +200,30 @@ const PriceCalc = {
       sides: { 'طباعة ملونة':0 },
       orientations: ['مربع'],
     },
+    // بوكس سداسي — 950 IQD per piece, minimum 1,000 (price set by HUS, 30 Nov 2026)
+    'hexagonal-box': {
+      sizes: { 'بوكس سداسي':1 },
+      matrixIQD: { 'بوكس سداسي': { 1000:950000, 2000:1900000, 3000:2850000, 5000:4750000, 10000:9500000 } },
+      paper: { 'كرتون':0 },
+      coating: { 'بدون':0 },
+      sides: { 'طباعة ملونة حسب الطلب':0 },
+      orientations: ['—'],
+    },
+    // ستيكر ورقي — competitor list (Vyron, Nov 2026) + 30%, rounded to 250 IQD.
+    // Vyron: 3cm 9,000/12,000 · 4cm 10,000/15,000 · 5cm 17,000/27,000 · 6cm 20,000/33,000 (500 / 1,000 pcs)
+    'stickers': {
+      sizes: { '3 سم':1, '4 سم':1, '5 سم':1, '6 سم':1 },
+      matrixIQD: {
+        '3 سم': { 500:11750, 1000:15500 },
+        '4 سم': { 500:13000, 1000:19500 },
+        '5 سم': { 500:22000, 1000:35000 },
+        '6 سم': { 500:26000, 1000:43000 },
+      },
+      paper: { 'ستيكر ورقي':0 },
+      coating: { 'بدون':0 },
+      sides: { 'دائري':0, 'مربع':0, 'قصة خاصة':0 },
+      orientations: ['—'],
+    },
     // ANTETLİ — 20.5×29.5 cm, tek renk, 1. hamur 80 gr. (90 gr. +%15)
     'letterhead': {
       sizes: { 'A4 (20.5×29.5 سم)':1 },
@@ -286,6 +311,11 @@ const PriceCalc = {
     const tbl = this.tables[productId];
     if (!tbl) return { total: 0, perUnit: 0 };
 
+    if (tbl.matrixIQD) { // selling prices entered directly in IQD (no supplier conversion)
+      const total = (tbl.matrixIQD[size] || {})[qty];
+      if (total == null) return { total: 0, perUnit: 0, unavailable: true };
+      return { total, perUnit: Math.round(total / qty), basePerUnit: total / qty, sizeMultiplier: 1, paperSurcharge: 0, coatingSurcharge: 0, sidesSurcharge: 0 };
+    }
     if (tbl.matrixTL) {
       const baseTL = (tbl.matrixTL[size] || {})[qty];
       if (baseTL == null) return { total: 0, perUnit: 0, unavailable: true };
@@ -321,10 +351,11 @@ const PriceCalc = {
 // Matrix products: derive the per-unit `base` table (used by product cards, sorting and the
 // quantity picker) from the supplier matrix, so there is one source of truth.
 Object.values(PriceCalc.tables).forEach(tbl => {
-  if (!tbl.matrixTL) return;
+  const M = tbl.matrixTL || tbl.matrixIQD;
+  if (!M) return;
   tbl.base = {};
-  Object.values(tbl.matrixTL).forEach(row => Object.entries(row).forEach(([q, tl]) => {
-    const unit = Math.round(PriceCalc.toIQD(tl) / q);
+  Object.values(M).forEach(row => Object.entries(row).forEach(([q, v]) => {
+    const unit = Math.round((tbl.matrixTL ? PriceCalc.toIQD(v) : v) / q);
     if (tbl.base[q] == null || unit < tbl.base[q]) tbl.base[q] = unit;
   }));
 });

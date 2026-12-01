@@ -200,6 +200,19 @@ const PriceCalc = {
       sides: { 'طباعة ملونة':0 },
       orientations: ['مربع'],
     },
+    // ورق الرايز (food wrapping paper) 25×35 cm — prices given by HUS, 1 Dec 2026, per 1,000 sheets:
+    //   10,000 sheets: 75,000 colour / 70,000 single colour · 5,000 sheets: 95,000 colour
+    'rice-paper': {
+      sizes: { '25×35 سم — طباعة ملونة':1, '25×35 سم — لون واحد':1 },
+      matrixIQD: {
+        '25×35 سم — طباعة ملونة': { 5000:475000, 10000:750000 },
+        '25×35 سم — لون واحد': { 10000:700000 },
+      },
+      paper: { 'ورق رايز':0 },
+      coating: { 'بدون':0 },
+      sides: { 'وجه واحد':0 },
+      orientations: ['—'],
+    },
     // بوكس سداسي — 950 IQD per piece, minimum 1,000 (price set by HUS, 30 Nov 2026)
     'hexagonal-box': {
       sizes: { 'بوكس سداسي':1 },

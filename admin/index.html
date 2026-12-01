@@ -85,7 +85,7 @@ body{background:var(--bg-gray)}
 </div>
 </div>
 
-<script src="../assets/js/i18n.js?v=b096e716"></script><script src="../assets/js/price-calc.js?v=fc6c3d27"></script><script src="../assets/js/cart.js?v=b23bc82e"></script><script src="../assets/js/auth.js?v=bb1042af"></script><script src="../assets/js/app.js?v=ef0a6fc9"></script>
+<script src="../assets/js/i18n.js?v=b096e716"></script><script src="../assets/js/price-calc.js?v=4db66b59"></script><script src="../assets/js/cart.js?v=b23bc82e"></script><script src="../assets/js/auth.js?v=bb1042af"></script><script src="../assets/js/app.js?v=ef0a6fc9"></script>
 <script>
 const api=async(action,password)=>{const fd=new FormData();fd.append('action',action);if(password!==undefined)fd.append('password',password);const r=await fetch('../api/admin.php',{method:'POST',body:fd});return r.json();};
 const ERR={invalid:'كلمة المرور خاطئة',too_short:'كلمة المرور قصيرة: 10 أحرف على الأقل',locked:'محاولات كثيرة. حاول بعد 15 دقيقة',mismatch:'كلمتا المرور غير متطابقتين',write_failed:'تعذر الحفظ على الخادم'};

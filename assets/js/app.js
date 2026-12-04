@@ -212,12 +212,13 @@ function buildCard(p, base = '') {
       <div class="product-card__name"><a href="${base}product.html?id=${p.id}">${name}</a></div>
       <div class="product-card__attrs" id="attrs-${p.id}"></div>
       <div class="product-card__price">
-        <div>
+        ${tbl && tbl.onRequest ? `<div><div class="product-price-val product-price-ask" data-i18n="price_on_request"></div></div>
+        <a href="${base}product.html?id=${p.id}" class="btn-order" data-i18n="ask_price"></a>` : `<div>
           <div class="product-price-from" data-i18n="from"></div>
           <div class="product-price-val">${i18n.fmt(minPrice)}</div>
           <div class="product-price-unit" data-i18n="per_unit"></div>
         </div>
-        <a href="${base}product.html?id=${p.id}" class="btn-order" data-i18n="add_cart"></a>
+        <a href="${base}product.html?id=${p.id}" class="btn-order" data-i18n="add_cart"></a>`}
       </div>
     </div>
   </div>`;

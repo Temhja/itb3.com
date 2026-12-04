@@ -16,6 +16,7 @@ const PriceCalc = {
     markup: 1.5,   // +50% on top of supplier cost (shipping, customs, profit)
     roundTo: 250,  // smallest IQD step shown to customers
   },
+  units: { pcs: { ar:'قطعة', en:'pcs', ku:'دانە' }, kg: { ar:'كغ', en:'kg', ku:'کگم' }, sheets: { ar:'ورقة', en:'sheets', ku:'پەڕە' } },
   toIQD(tl) { const s = this.supplier; return Math.round(tl * s.rate * s.markup / s.roundTo) * s.roundTo; },
   // Quantities offered for one size of a matrix product
   qtysFor(productId, size) {
@@ -200,6 +201,17 @@ const PriceCalc = {
       sides: { 'طباعة ملونة':0 },
       orientations: ['مربع'],
     },
+    // ── Price on request ───────────────────────────────────────────
+    // Restaurant packaging added 4 Dec 2026 without prices (HUS will send them).
+    // To price one: replace `onRequest`/`base` with a matrixIQD table like 'rice-paper' above.
+    // Minimum quantities are the ones advertised by local suppliers; confirm with our supplier.
+    'chicken-bucket': { onRequest:true, unit:'pcs', sizes: { 'قياس 130':1, 'قياس 170':1 }, base: { 3000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    'fries-box':      { onRequest:true, unit:'pcs', sizes: { 'قياس واحد':1 }, base: { 3000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    'burger-flag':    { onRequest:true, unit:'pcs', sizes: { 'عود طويل':1, 'عود قصير':1 }, base: { 1000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    'saj-box':        { onRequest:true, unit:'pcs', sizes: { 'قياس واحد':1 }, base: { 3000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    'nylon-bag':      { onRequest:true, unit:'kg', sizes: { 'حسب الطلب':1 }, base: { 100:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    'table-paper':    { onRequest:true, unit:'sheets', sizes: { 'قياس واحد':1 }, base: { 5000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    'rizo-box':       { onRequest:true, unit:'pcs', sizes: { '600cc':1, '750cc':1, '1000cc':1 }, base: { 0:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     // ورق الرايز (food wrapping paper) 25×35 cm — prices given by HUS, 1 Dec 2026, per 1,000 sheets:
     //   10,000 sheets: 75,000 colour / 70,000 single colour · 5,000 sheets: 95,000 colour
     'rice-paper': {
@@ -323,6 +335,7 @@ const PriceCalc = {
   calculate(productId, size, qty, paper, coating, sides) {
     const tbl = this.tables[productId];
     if (!tbl) return { total: 0, perUnit: 0 };
+    if (tbl.onRequest) return { total: 0, perUnit: 0, basePerUnit: 0, sizeMultiplier: 1, onRequest: true };
 
     if (tbl.matrixIQD) { // selling prices entered directly in IQD (no supplier conversion)
       const total = (tbl.matrixIQD[size] || {})[qty];

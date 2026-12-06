@@ -208,7 +208,6 @@ const PriceCalc = {
     'chicken-bucket': { onRequest:true, unit:'pcs', sizes: { 'قياس 130':1, 'قياس 170':1 }, base: { 3000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'fries-box':      { onRequest:true, unit:'pcs', sizes: { 'قياس واحد':1 }, base: { 3000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'burger-flag':    { onRequest:true, unit:'pcs', sizes: { 'عود طويل':1, 'عود قصير':1 }, base: { 1000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
-    'saj-box':        { onRequest:true, unit:'pcs', sizes: { 'قياس واحد':1 }, base: { 3000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'nylon-bag':      { onRequest:true, unit:'kg', sizes: { 'حسب الطلب':1 }, base: { 100:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'table-paper':    { onRequest:true, unit:'sheets', sizes: { 'قياس واحد':1 }, base: { 5000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'rizo-box':       { onRequest:true, unit:'pcs', sizes: { '600cc':1, '750cc':1, '1000cc':1 }, base: { 0:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
@@ -225,6 +224,10 @@ const PriceCalc = {
       sides: { 'وجه واحد':0 },
       orientations: ['—'],
     },
+    // علبة برغر / علبة صاج — prices from HUS, 6 Dec 2026: 450,000 and 400,000 IQD per 3,000 (minimum 3,000).
+    // Larger quantities are straight multiples of the 3,000 price until a volume price is given.
+    'burger-box': { sizes: { 'قياس واحد':1 }, matrixIQD: { 'قياس واحد': { 3000:450000, 6000:900000, 9000:1350000 } }, paper: { 'كرتون':0 }, coating: { 'بدون':0 }, sides: { 'طباعة ملونة حسب الطلب':0 }, orientations: ['—'] },
+    'saj-box':    { sizes: { 'قياس واحد':1 }, matrixIQD: { 'قياس واحد': { 3000:400000, 6000:800000, 9000:1200000 } }, paper: { 'كرتون':0 }, coating: { 'بدون':0 }, sides: { 'طباعة ملونة حسب الطلب':0 }, orientations: ['—'] },
     // بوكس سداسي — 950 IQD per piece, minimum 1,000 (price set by HUS, 30 Nov 2026)
     'hexagonal-box': {
       sizes: { 'بوكس سداسي':1 },

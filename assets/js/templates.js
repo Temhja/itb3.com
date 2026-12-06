@@ -1,6 +1,6 @@
 /* ITB3 print templates — files live in assets/templates/<file>.pdf, previews in assets/templates/thumbs/<file>.webp */
 const ITB3_TEMPLATES = {
-  cats: {"cards": {"ar": "بطاقات العمل", "en": "Business cards", "ku": "کارتی کار"}, "bags": {"ar": "حقائب كرتون", "en": "Carton bags", "ku": "جانتای کارتۆن"}, "brochures": {"ar": "بروشورات", "en": "Brochures", "ku": "برۆشور"}, "stationery": {"ar": "قرطاسية ومطبوعات مكتبية", "en": "Stationery", "ku": "قرتاسیە"}},
+  cats: {"cards": {"ar": "بطاقات العمل", "en": "Business cards", "ku": "کارتی کار"}, "bags": {"ar": "حقائب كرتون", "en": "Carton bags", "ku": "جانتای کارتۆن"}, "brochures": {"ar": "بروشورات", "en": "Brochures", "ku": "برۆشور"}, "boxes": {"ar": "علب المطاعم", "en": "Restaurant boxes", "ku": "قوتوی ڕێستورانت"}, "stationery": {"ar": "قرطاسية ومطبوعات مكتبية", "en": "Stationery", "ku": "قرتاسیە"}},
   items: [
     {"file": "itb3-business-card-82x50mm-vertical", "cat": "cards", "products": ["standard-business-card", "soft-touch-business-card"], "title": {"ar": "بطاقة عمل 82×50 ملم · عمودي", "en": "Business card 82×50 mm · Vertical", "ku": "کارتی کار 82×50 ملم · ستوونی"}, "kb": 34},
     {"file": "itb3-business-card-82x50mm-horizontal", "cat": "cards", "products": ["standard-business-card", "soft-touch-business-card"], "title": {"ar": "بطاقة عمل 82×50 ملم · أفقي", "en": "Business card 82×50 mm · Horizontal", "ku": "کارتی کار 82×50 ملم · ئاسۆیی"}, "kb": 34},
@@ -34,7 +34,9 @@ const ITB3_TEMPLATES = {
     {"file": "itb3-pocket-folder-raised-varnish", "cat": "stationery", "products": [], "title": {"ar": "ملف بجيب · لاك بارز", "en": "Pocket folder · Raised varnish", "ku": "فایلی بە گیرفان · لاکی بەرز"}, "kb": 91},
     {"file": "itb3-cube-notepad-250-sheets", "cat": "stationery", "products": [], "title": {"ar": "مكعب ملاحظات 250 ورقة", "en": "Cube notepad, 250 sheets", "ku": "دەفتەری شەشپاڵوو ٢٥٠ پەڕە"}, "kb": 52},
     {"file": "itb3-cube-notepad-500-sheets", "cat": "stationery", "products": [], "title": {"ar": "مكعب ملاحظات 500 ورقة", "en": "Cube notepad, 500 sheets", "ku": "دەفتەری شەشپاڵوو ٥٠٠ پەڕە"}, "kb": 42},
-    {"file": "itb3-cube-notepad-inner-sheet-78x78mm", "cat": "stationery", "products": [], "title": {"ar": "ورقة داخلية لمكعب الملاحظات 78×78 ملم", "en": "Cube notepad inner sheet 78×78 mm", "ku": "پەڕەی ناوەوەی دەفتەر 78×78 ملم"}, "kb": 37}
+    {"file": "itb3-cube-notepad-inner-sheet-78x78mm", "cat": "stationery", "products": [], "title": {"ar": "ورقة داخلية لمكعب الملاحظات 78×78 ملم", "en": "Cube notepad inner sheet 78×78 mm", "ku": "پەڕەی ناوەوەی دەفتەر 78×78 ملم"}, "kb": 37},
+    {"file": "itb3-burger-box-die-line-press-sheet-70x50cm-6up", "cat": "boxes", "products": ["burger-box"], "title": {"ar": "علبة برغر · قالب القص · ورقة طباعة 70×50 سم (6 علب)", "en": "Burger box · die-line · 70×50 cm press sheet (6-up)", "ku": "قوتوی بەرگر · هێڵی بڕین · پەڕەی چاپ 70×50 سم (٦ دانە)"}, "kb": 197},
+    {"file": "itb3-saj-box-die-line-press-sheet-70x50cm-3up", "cat": "boxes", "products": ["saj-box"], "title": {"ar": "علبة صاج · قالب القص · ورقة طباعة 70×50 سم (3 علب)", "en": "Saj box · die-line · 70×50 cm press sheet (3-up)", "ku": "قوتوی ساج · هێڵی بڕین · پەڕەی چاپ 70×50 سم (٣ دانە)"}, "kb": 81}
   ]
 };
 

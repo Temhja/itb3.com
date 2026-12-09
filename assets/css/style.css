@@ -1005,3 +1005,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .on-request .qty-option__price,.on-request .qty-option__unit,.on-request .btn-add-cart,.on-request .price-box__breakdown{display:none}
 .on-request .price-box__total{font-size:1.5rem}
 .on-request.no-min .option-group:has(.qty-table){display:none}
+
+/* Delivery fee in the top bar (shown on every page) */
+.topbar-delivery{color:#fff;font-weight:600;white-space:nowrap}
+@media(max-width:560px){.topbar .topbar-right>a,.topbar .topbar-right>.topbar-sep:last-of-type{display:none}.topbar-delivery{font-size:.72rem}}

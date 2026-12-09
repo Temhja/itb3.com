@@ -27,6 +27,8 @@ const Cart = (() => {
     });
   };
   const dispatch = () => document.dispatchEvent(new CustomEvent('cart:changed'));
+  const DELIVERY = 5000; // flat delivery fee in IQD, added to every order (set by HUS, 9 Dec 2026)
+  const grandTotal = () => total() + (get().length ? DELIVERY : 0);
   const buildWAMsg = () => {
     const items = get(); const lang = i18n.getLang();
     if (!items.length) return '';
@@ -35,7 +37,7 @@ const Cart = (() => {
       msg += `• ${it.name[lang]||it.name.ar} — ${it.specLabel}\n`;
       msg += `  ${i18n.fmt(it.totalPrice)}\n\n`;
     });
-    msg += `*${i18n.t('total')}: ${i18n.fmt(total())}*`;
+    msg += `${i18n.t('delivery')}: ${i18n.fmt(DELIVERY)}\n*${i18n.t('total')}: ${i18n.fmt(grandTotal())}*`;
     return encodeURIComponent(msg);
   };
   const openWA = phone => window.open(`https://wa.me/${phone}?text=${buildWAMsg()}`, '_blank');
@@ -46,6 +48,6 @@ const Cart = (() => {
     setTimeout(() => t.classList.remove('show'), 2500);
   };
   const init = () => updateBadge();
-  return { get, add, remove, setQty, clear, count, total, openWA, buildWAMsg, init };
+  return { get, add, remove, setQty, clear, count, total, grandTotal, delivery: DELIVERY, openWA, buildWAMsg, init };
 })();
 document.addEventListener('DOMContentLoaded', () => Cart.init());

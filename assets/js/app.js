@@ -42,7 +42,7 @@ function renderChrome() {
     <span class="topbar-sep"></span>
     <a href="${root}templates.html" data-i18n="nav_templates"></a>
   </div>
-  <div class="topbar-right">${LANGS}<span class="topbar-sep"></span><a href="${root}contact.html" data-i18n="nav_contact"></a></div>
+  <div class="topbar-right"><span class="topbar-delivery" data-i18n="delivery_fee"></span><span class="topbar-sep"></span>${LANGS}<span class="topbar-sep"></span><a href="${root}contact.html" data-i18n="nav_contact"></a></div>
 </div></div></div>
 <nav id="main-nav"><div class="container"><div class="nav-inner">
   <button class="menu-toggle" id="menu-toggle" aria-label="menu"><span></span><span></span><span></span></button>

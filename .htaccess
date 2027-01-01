@@ -33,3 +33,9 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
   </IfModule>
 </FilesMatch>
 AddType application/manifest+json .webmanifest
+# Pages and the product list are always re-checked with the server, so a new version shows at once.
+<FilesMatch "\.(html|json)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, must-revalidate"
+  </IfModule>
+</FilesMatch>

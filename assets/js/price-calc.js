@@ -353,20 +353,66 @@ const PriceCalc = {
     },
   },
 
+  // ── Admin overrides ────────────────────────────────────────────
+  // Saved from the admin "الأسعار" screen and served by api/prices.php:
+  //   { supplier:{rate,markup}, products:{ id:{ pct:+10, cells:{ size:{ qty: IQD } } } } }
+  // `cells` replace the base price of one size/quantity; `pct` shifts the whole product.
+  overrides: { products: {} },
+  applyOverrides(ov) {
+    if (!ov || typeof ov !== 'object') return;
+    if (!this._defaults) this._defaults = { ...this.supplier };
+    this.supplier = { ...this._defaults };
+    if (ov.supplier) ['rate', 'markup'].forEach(k => { const v = Number(ov.supplier[k]); if (v > 0) this.supplier[k] = v; });
+    this.overrides = { products: ov.products || {} };
+    this.rebuild();
+  },
+  load(root = '') {
+    return this._loading || (this._loading = fetch(root + 'api/prices.php', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.overrides) this.applyOverrides(d.overrides); }).catch(() => {}));
+  },
+  _ov(productId) { return this.overrides.products[productId] || {}; },
+  _cell(productId, size, qty) { const c = (this._ov(productId).cells || {})[size]; const v = c ? Number(c[qty]) : NaN; return v > 0 ? v : null; },
+  _adj(productId, total) {
+    const p = Number(this._ov(productId).pct) || 0;
+    if (!p) return total;
+    const r = this.supplier.roundTo;
+    return Math.round(total * (1 + p / 100) / r) * r;
+  },
+  // Every orderable combination with its total: the server checks order totals against this list.
+  buildIndex() {
+    const out = {};
+    Object.entries(this.tables).forEach(([id, tbl]) => {
+      const row = out[id] = {};
+      if (tbl.onRequest) return;
+      Object.keys(tbl.sizes).forEach(size => this.qtysFor(id, size).forEach(qty =>
+        Object.keys(tbl.paper).forEach(paper => Object.keys(tbl.coating).forEach(coating => Object.keys(tbl.sides).forEach(sides => {
+          const r = this.calculate(id, size, qty, paper, coating, sides);
+          if (r.total > 0 && !r.unavailable) row[[size, qty, paper, coating, sides].join('|')] = r.total;
+        })))));
+    });
+    return out;
+  },
+
   calculate(productId, size, qty, paper, coating, sides) {
+    const r = this._calc(productId, size, qty, paper, coating, sides);
+    if (r.total > 0 && this._ov(productId).pct) { r.total = this._adj(productId, r.total); r.perUnit = Math.round(r.total / qty); }
+    return r;
+  },
+  _calc(productId, size, qty, paper, coating, sides) {
     const tbl = this.tables[productId];
     if (!tbl) return { total: 0, perUnit: 0 };
     if (tbl.onRequest) return { total: 0, perUnit: 0, basePerUnit: 0, sizeMultiplier: 1, onRequest: true };
 
     if (tbl.matrixIQD) { // selling prices entered directly in IQD (no supplier conversion)
-      const total = (tbl.matrixIQD[size] || {})[qty];
+      let total = (tbl.matrixIQD[size] || {})[qty];
+      if (total != null) total = this._cell(productId, size, qty) ?? total;
       if (total == null) return { total: 0, perUnit: 0, unavailable: true };
       return { total, perUnit: Math.round(total / qty), basePerUnit: total / qty, sizeMultiplier: 1, paperSurcharge: 0, coatingSurcharge: 0, sidesSurcharge: 0 };
     }
     if (tbl.matrixTL) {
       const baseTL = (tbl.matrixTL[size] || {})[qty];
       if (baseTL == null) return { total: 0, perUnit: 0, unavailable: true };
-      const base = this.toIQD(baseTL);
+      const base = this._cell(productId, size, qty) ?? this.toIQD(baseTL);
       const paperSurcharge = this._extra(tbl.paper[paper], size, qty, baseTL);
       const coatingSurcharge = this._extra(tbl.coating[coating], size, qty, baseTL);
       const sidesSurcharge = this._extra(tbl.sides[sides], size, qty, baseTL);
@@ -396,13 +442,18 @@ const PriceCalc = {
 };
 
 // Matrix products: derive the per-unit `base` table (used by product cards, sorting and the
-// quantity picker) from the supplier matrix, so there is one source of truth.
-Object.values(PriceCalc.tables).forEach(tbl => {
-  const M = tbl.matrixTL || tbl.matrixIQD;
-  if (!M) return;
-  tbl.base = {};
-  Object.values(M).forEach(row => Object.entries(row).forEach(([q, v]) => {
-    const unit = Math.round((tbl.matrixTL ? PriceCalc.toIQD(v) : v) / q);
-    if (tbl.base[q] == null || unit < tbl.base[q]) tbl.base[q] = unit;
-  }));
-});
+// quantity picker) from the matrix, so there is one source of truth. Re-run after overrides change.
+PriceCalc.rebuild = function () {
+  Object.entries(this.tables).forEach(([id, tbl]) => {
+    const M = tbl.matrixTL || tbl.matrixIQD;
+    if (!M) return; // legacy per-unit tables keep their own `base`; the % adjustment is applied in calculate()
+    tbl.base = {};
+    Object.entries(M).forEach(([size, row]) => Object.entries(row).forEach(([q, v]) => {
+      const total = this._adj(id, this._cell(id, size, q) ?? (tbl.matrixTL ? this.toIQD(v) : v));
+      const unit = Math.round(total / q);
+      if (tbl.base[q] == null || unit < tbl.base[q]) tbl.base[q] = unit;
+    }));
+  });
+};
+PriceCalc.rebuild();
+if (typeof module !== 'undefined') module.exports = PriceCalc;

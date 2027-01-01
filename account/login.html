@@ -21,13 +21,16 @@
 </main>
 <script src="../assets/js/i18n.js?v=ac1199e0"></script><script src="../assets/js/price-calc.js?v=fcd7faf1"></script><script src="../assets/js/cart.js?v=092b5175"></script><script src="../assets/js/auth.js?v=bb1042af"></script><script src="../assets/js/app.js?v=b1f00a98"></script>
 <script>
-if(Auth.isLoggedIn())window.location.href='dashboard.html';
-document.getElementById('login-form').addEventListener('submit',e=>{
+const ERR={invalid_credentials:'البريد الإلكتروني أو كلمة المرور غير صحيحة',locked:'محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة',email_exists:'البريد الإلكتروني مستخدم مسبقاً',weak_password:'كلمة المرور قصيرة (6 أحرف على الأقل)',invalid_input:'تأكد من الاسم والبريد الإلكتروني',network:'تعذر الاتصال بالخادم. حاول مرة أخرى'};
+// Only follow a redirect that stays on this site.
+const safeRed=()=>{try{const u=new URL(new URLSearchParams(location.search).get('redirect')||'',location.href);return u.origin===location.origin?u.href:null;}catch{return null;}};
+Auth.refresh().then(u=>{if(u)window.location.href=safeRed()||'dashboard.html';});
+document.getElementById('login-form').addEventListener('submit',async e=>{
   e.preventDefault();
   const email=document.getElementById('l-email').value.trim();
   const pass=document.getElementById('l-pass').value;
-  const r=Auth.login(email,pass);
-  if(r.ok){const red=new URLSearchParams(window.location.search).get('redirect');window.location.href=red||'dashboard.html';}
-  else{const err=document.getElementById('login-err');err.style.display='block';err.textContent='البريد الإلكتروني أو كلمة المرور غير صحيحة';}
+  const r=await Auth.login(email,pass);
+  if(r.ok){window.location.href=safeRed()||'dashboard.html';}
+  else{const err=document.getElementById('login-err');err.style.display='block';err.textContent=ERR[r.error]||ERR.invalid_credentials;}
 });
 </script></body></html>

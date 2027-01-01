@@ -21,8 +21,9 @@
 </main>
 <script src="../assets/js/i18n.js?v=ac1199e0"></script><script src="../assets/js/price-calc.js?v=fcd7faf1"></script><script src="../assets/js/cart.js?v=092b5175"></script><script src="../assets/js/auth.js?v=bb1042af"></script><script src="../assets/js/app.js?v=b1f00a98"></script>
 <script>
-if(Auth.isLoggedIn())window.location.href='dashboard.html';
-document.getElementById('reg-form').addEventListener('submit',e=>{
+const ERR={invalid_credentials:'البريد الإلكتروني أو كلمة المرور غير صحيحة',locked:'محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة',email_exists:'البريد الإلكتروني مستخدم مسبقاً',weak_password:'كلمة المرور قصيرة (6 أحرف على الأقل)',invalid_input:'تأكد من الاسم والبريد الإلكتروني',network:'تعذر الاتصال بالخادم. حاول مرة أخرى'};
+Auth.refresh().then(u=>{if(u)window.location.href='dashboard.html';});
+document.getElementById('reg-form').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=document.getElementById('r-name').value.trim();
   const email=document.getElementById('r-email').value.trim();
@@ -31,8 +32,8 @@ document.getElementById('reg-form').addEventListener('submit',e=>{
   const pass2=document.getElementById('r-pass2').value;
   const err=document.getElementById('reg-err');
   if(pass!==pass2){err.style.display='block';err.textContent='كلمتا المرور غير متطابقتين';return;}
-  const r=Auth.register(name,email,phone,pass);
+  const r=await Auth.register(name,email,phone,pass);
   if(r.ok)window.location.href='dashboard.html';
-  else{err.style.display='block';err.textContent='البريد الإلكتروني مستخدم مسبقاً';}
+  else{err.style.display='block';err.textContent=ERR[r.error]||ERR.network;}
 });
 </script></body></html>

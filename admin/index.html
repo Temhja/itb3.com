@@ -115,7 +115,7 @@ async function loadOrders(){
   document.getElementById('s-pending').textContent=orders.filter(o=>o.status==='pending').length;
   document.getElementById('s-revenue').textContent=orders.reduce((s,o)=>s+(Number(o.total)||0),0).toLocaleString();
   const statusBadge=s=>{const m={pending:'badge-yellow',printing:'badge-yellow',finishing:'badge-yellow',ready:'badge-green',delivered:'badge-green'};const l={pending:'انتظار',printing:'طباعة',finishing:'تشطيب',ready:'جاهز',delivered:'مسلّم'};return`<span class="badge ${m[s]||'badge-yellow'}">${l[s]||s}</span>`;};
-  const rows=orders.map(o=>`<tr><td><strong style="color:var(--primary)">${o.id}</strong></td><td>${o.name||'—'}</td><td dir="ltr">${o.phone||'—'}</td><td>${o.city||'—'}</td><td style="font-weight:700;color:var(--primary)">${Number(o.total||0).toLocaleString()} د.ع</td><td>${statusBadge(o.status)}</td><td style="font-size:0.78rem;color:var(--text-muted)">${o.date||''}</td><td><select onchange="updStatus('${o.id}',this.value)" style="background:var(--bg-gray);border:1px solid var(--border);padding:4px 8px;border-radius:6px;font-size:0.78rem"><option value="pending" ${o.status==='pending'?'selected':''}>انتظار</option><option value="printing" ${o.status==='printing'?'selected':''}>طباعة</option><option value="finishing" ${o.status==='finishing'?'selected':''}>تشطيب</option><option value="ready" ${o.status==='ready'?'selected':''}>جاهز</option><option value="delivered" ${o.status==='delivered'?'selected':''}>مسلّم</option></select></td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">لا توجد طلبات</td></tr>';
+  const rows=orders.map(o=>`<tr><td><strong style="color:var(--primary)">${o.id}</strong></td><td>${o.name||'—'}</td><td dir="ltr">${o.phone||'—'}</td><td>${o.city||'—'}</td><td style="font-weight:700;color:var(--primary)">${Number(o.total||0).toLocaleString()} د.ع${(o.price_flags||[]).length?` <span title="${o.price_flags.map(f=>f.issue==='price_corrected'?'سعر صُحّح: المتصفح أرسل '+f.client+' والخادم حسب '+f.server:'منتج خارج قائمة الأسعار: راجع السعر يدوياً').join(' | ')}" style="cursor:help;color:#b45309">⚠</span>`:''}</td><td>${statusBadge(o.status)}</td><td style="font-size:0.78rem;color:var(--text-muted)">${o.date||''}</td><td><select onchange="updStatus('${o.id}',this.value)" style="background:var(--bg-gray);border:1px solid var(--border);padding:4px 8px;border-radius:6px;font-size:0.78rem"><option value="pending" ${o.status==='pending'?'selected':''}>انتظار</option><option value="printing" ${o.status==='printing'?'selected':''}>طباعة</option><option value="finishing" ${o.status==='finishing'?'selected':''}>تشطيب</option><option value="ready" ${o.status==='ready'?'selected':''}>جاهز</option><option value="delivered" ${o.status==='delivered'?'selected':''}>مسلّم</option></select></td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">لا توجد طلبات</td></tr>';
   const do1=document.getElementById('dash-orders');const ao=document.getElementById('all-orders');
   if(do1)do1.innerHTML=rows;if(ao)ao.innerHTML=rows;
   }catch(e){console.error(e);}
@@ -123,25 +123,65 @@ async function loadOrders(){
 
 async function updStatus(id,status){const fd=new FormData();fd.append('action','update_status');fd.append('id',id);fd.append('status',status);await fetch('../api/order.php',{method:'POST',body:fd});}
 
-let prodData=null;
+let prodData=null,priceOv={supplier:{},products:{}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Price screen: edits are stored as overrides (api/prices.php) and applied by price-calc.js on every page.
 async function loadPrices(){
   const el=document.getElementById('prices-editor');
-  try{const r=await fetch('../data/products.json');prodData=await r.json();
-  let html='';
-  prodData.categories.forEach(cat=>{
-    const ps=prodData.products.filter(p=>p.categoryId===cat.id);if(!ps.length)return;
-    html+=`<div style="margin-bottom:28px"><h3 style="font-size:0.95rem;color:var(--primary);margin-bottom:12px">${ICO(cat.icon)} ${cat.name.ar}</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>المنتج</th><th>المواصفة</th><th>السعر الحالي (د.ع)</th><th>تعديل السعر</th></tr></thead><tbody>`;
-    ps.forEach(p=>{const tbl=PriceCalc.getTable(p.id);if(!tbl)return;Object.entries(tbl.base).forEach(([q,price])=>{html+=`<tr><td>${p.name.ar}</td><td style="color:var(--text-muted)">${q} قطعة</td><td style="color:var(--primary);font-weight:700">${Number(price).toLocaleString()}</td><td><input type="number" class="form-input" style="max-width:140px;padding:7px 10px" data-pid="${p.id}" data-qty="${q}" value="${price}" min="0" step="500"></td></tr>`;});});
-    html+=`</tbody></table></div></div>`;
-  });
-  el.innerHTML=html;
-  }catch{el.innerHTML='<p style="color:var(--text-muted)">تعذر التحميل</p>';}
+  try{
+    prodData=await (await fetch('../data/products.json',{cache:'no-store'})).json();
+    const pr=await (await fetch('../api/prices.php',{cache:'no-store'})).json();
+    priceOv={supplier:(pr.overrides&&pr.overrides.supplier)||{},products:(pr.overrides&&pr.overrides.products)||{}};
+    PriceCalc.applyOverrides({supplier:priceOv.supplier}); // defaults at the current rate, before per-product edits
+    const S=PriceCalc.supplier;
+    let html=`<div class="price-global"><label>سعر الليرة (د.ع لكل 1 TL)<input type="number" id="pv-rate" class="form-input" value="${S.rate}" min="1" step="0.5"></label><label>هامش الربح (× الكلفة)<input type="number" id="pv-markup" class="form-input" value="${S.markup}" min="1" step="0.05"></label><p>يطبَّقان على المنتجات المسعّرة من القوائم التركية. ${pr.saved?'آخر حفظ: '+esc(pr.saved):'لا توجد تعديلات محفوظة.'}</p></div>`;
+    prodData.categories.forEach(cat=>{
+      const ps=prodData.products.filter(p=>p.categoryId===cat.id&&PriceCalc.getTable(p.id));if(!ps.length)return;
+      html+=`<h3 class="price-cat">${ICO(cat.icon)} ${esc(cat.name.ar)}</h3>`;
+      ps.forEach(p=>{
+        const tbl=PriceCalc.getTable(p.id),ov=priceOv.products[p.id]||{},M=tbl.matrixTL||tbl.matrixIQD;
+        const edited=ov.pct||(ov.cells&&Object.keys(ov.cells).length);
+        html+=`<details class="price-prod" data-pid="${p.id}"><summary><span>${esc(p.name.ar)}</span>${edited?'<em>معدَّل</em>':''}<small>${tbl.onRequest?'السعر عند الطلب':tbl.matrixTL?'قائمة تركية':tbl.matrixIQD?'سعر مباشر بالدينار':'سعر قديم'}</small></summary>`;
+        if(tbl.onRequest){html+=`<p class="price-note">هذا المنتج بدون سعر. أرسل الأسعار لإضافتها.</p></details>`;return;}
+        html+=`<label class="price-pct">تعديل كل أسعار المنتج بنسبة %<input type="number" class="form-input" data-pct value="${ov.pct||''}" placeholder="0" step="1" min="-90" max="500"></label>`;
+        if(M){
+          const qs=[...new Set(Object.values(M).flatMap(r=>Object.keys(r).map(Number)))].sort((a,b)=>a-b);
+          html+=`<div class="table-wrap"><table class="data-table price-grid"><thead><tr><th>القياس</th>${qs.map(q=>`<th>${q.toLocaleString()}</th>`).join('')}</tr></thead><tbody>`;
+          Object.keys(tbl.sizes).forEach(size=>{
+            html+=`<tr><td>${esc(size)}</td>`+qs.map(q=>{const raw=(M[size]||{})[q];if(raw==null)return '<td class="na">—</td>';const def=tbl.matrixTL?PriceCalc.toIQD(raw):raw;const cur=((ov.cells||{})[size]||{})[q]||'';return `<td><input type="number" class="form-input${cur?' on':''}" data-size="${esc(size)}" data-qty="${q}" value="${cur}" placeholder="${def.toLocaleString()}" min="0" step="250"></td>`;}).join('')+'</tr>';
+          });
+          html+=`</tbody></table></div><p class="price-note">الرقم الرمادي هو السعر الحالي للمواصفة الأساسية (بالدينار، للكمية كاملة). اكتب رقماً لتغييره، واتركه فارغاً للإبقاء عليه.</p>`;
+        }
+        html+=`</details>`;
+      });
+    });
+    el.innerHTML=html;
+    PriceCalc.applyOverrides(priceOv);
+  }catch(e){el.innerHTML='<p style="color:var(--text-muted)">تعذر التحميل</p>';}
 }
 
+function collectPrices(){
+  const ov={supplier:{},products:{}};
+  const r=parseFloat(document.getElementById('pv-rate').value),m=parseFloat(document.getElementById('pv-markup').value);
+  if(r>0)ov.supplier.rate=r;if(m>0)ov.supplier.markup=m;
+  document.querySelectorAll('.price-prod').forEach(d=>{
+    const e={};const pct=parseFloat(d.querySelector('[data-pct]')?.value);if(pct)e.pct=pct;
+    d.querySelectorAll('input[data-size]').forEach(inp=>{const v=parseInt(inp.value);if(v>0){e.cells=e.cells||{};(e.cells[inp.dataset.size]=e.cells[inp.dataset.size]||{})[inp.dataset.qty]=v;}});
+    if(Object.keys(e).length)ov.products[d.dataset.pid]=e;
+  });
+  return ov;
+}
 async function savePrices(){
   if(!prodData)return;
-  document.querySelectorAll('#prices-editor input[data-pid]').forEach(inp=>{const pid=inp.dataset.pid;const qty=inp.dataset.qty;const val=parseInt(inp.value)||0;const tbl=PriceCalc.tables[pid];if(tbl)tbl.base[qty]=val;});
-  try{const fd=new FormData();fd.append('action','save_products');fd.append('data',JSON.stringify(prodData));const r=await fetch('../api/order.php',{method:'POST',body:fd});const d=await r.json();const ok=document.getElementById('save-ok');ok.style.display='block';ok.textContent=d.success?'✓ تم حفظ الأسعار':'حدث خطأ';setTimeout(()=>ok.style.display='none',3000);}catch{alert('خطأ في الحفظ');}
+  const ov=collectPrices();PriceCalc.applyOverrides(ov);
+  const ok=document.getElementById('save-ok');
+  try{
+    const fd=new FormData();fd.append('action','save');fd.append('overrides',JSON.stringify(ov));fd.append('index',JSON.stringify(PriceCalc.buildIndex()));
+    const d=await (await fetch('../api/prices.php',{method:'POST',body:fd})).json();
+    ok.style.display='block';ok.textContent=d.success?'✓ تم حفظ الأسعار — تظهر في الموقع فوراً':'حدث خطأ، لم تُحفظ الأسعار';
+    if(d.success)loadPrices();
+  }catch{ok.style.display='block';ok.textContent='حدث خطأ، لم تُحفظ الأسعار';}
+  setTimeout(()=>ok.style.display='none',4000);
 }
 
 async function saveSettings(){const p=document.getElementById('s-pass').value;const ok=document.getElementById('settings-ok');if(!p)return;const d=await api('change_password',p);ok.style.display='block';ok.style.color=d.success?'#16a34a':'var(--primary)';ok.textContent=d.success?'✓ تم تغيير كلمة المرور':(ERR[d.error]||'حدث خطأ');if(d.success)document.getElementById('s-pass').value='';setTimeout(()=>ok.style.display='none',3000);}

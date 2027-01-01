@@ -24,7 +24,10 @@ const ICO = n => `<i class="i i-${ICON_MAP[n] || n}"></i>`;
 const LOGO = (v = '', cls = '') => `<img class="logo-img ${cls}" src="${root}assets/images/logo/logo${v}.svg" alt="اطبع.com — ITB3" width="110" height="50">`;
 const LANGS = `<div class="lang-pill"><button class="lang-btn" data-lang="ar">عربي</button><button class="lang-btn" data-lang="en">English</button><button class="lang-btn" data-lang="ku">کوردی</button></div>`;
 let _data;
-const loadData = () => _data || (_data = fetch(root + 'data/products.json').then(r => r.json()).catch(() => ({ categories: [], products: [] })));
+const loadData = () => _data || (_data = Promise.all([
+  fetch(root + 'data/products.json').then(r => r.json()).catch(() => ({ categories: [], products: [] })),
+  typeof PriceCalc !== 'undefined' && PriceCalc.load ? PriceCalc.load(root) : null, // admin price overrides, applied before anything renders
+]).then(a => a[0]));
 
 function renderChrome() {
   const oldNav = document.getElementById('main-nav');

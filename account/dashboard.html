@@ -29,7 +29,7 @@
       <h2 style="font-size:1.1rem;margin-bottom:20px" data-i18n="my_profile"></h2>
       <div style="background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:32px;max-width:500px">
         <div class="form-group"><label class="form-label" data-i18n="full_name"></label><input class="form-input" id="p-name"></div>
-        <div class="form-group"><label class="form-label" data-i18n="email"></label><input class="form-input" id="p-email" type="email"></div>
+        <div class="form-group"><label class="form-label" data-i18n="email"></label><input class="form-input" id="p-email" type="email" readonly></div>
         <div class="form-group"><label class="form-label" data-i18n="phone"></label><input class="form-input" id="p-phone" type="tel"></div>
         <button class="btn btn-primary" style="margin-top:8px" onclick="saveProfile()" data-i18n="save"></button>
         <div id="p-msg" style="display:none;margin-top:10px;color:var(--green);font-weight:600">✓ تم الحفظ</div>
@@ -40,20 +40,19 @@
 </main>
 <script src="../assets/js/i18n.js?v=ac1199e0"></script><script src="../assets/js/price-calc.js?v=fcd7faf1"></script><script src="../assets/js/cart.js?v=092b5175"></script><script src="../assets/js/auth.js?v=bb1042af"></script><script src="../assets/js/app.js?v=b1f00a98"></script>
 <script>
-Auth.requireAuth();
 function showTab(t){document.getElementById('tab-orders').style.display=t==='orders'?'block':'none';document.getElementById('tab-profile').style.display=t==='profile'?'block':'none';document.querySelectorAll('.account-nav-link').forEach(l=>l.classList.remove('active'));event?.target?.closest('.account-nav-link')?.classList.add('active');}
-document.addEventListener('DOMContentLoaded',()=>{
-  const u=Auth.current();if(!u)return;
+document.addEventListener('DOMContentLoaded',async()=>{
+  const u=await Auth.requireAuth();if(!u)return;
   document.getElementById('acc-name').textContent=u.name;
   document.getElementById('acc-email').textContent=u.email;
   document.getElementById('av').textContent=u.name[0]||'';
   document.getElementById('p-name').value=u.name;
   document.getElementById('p-email').value=u.email;
   document.getElementById('p-phone').value=u.phone||'';
-  const orders=Auth.getOrders();
+  const orders=await Auth.getOrders();
   const stMap={pending:'badge-yellow',printing:'badge-yellow',finishing:'badge-yellow',ready:'badge-green',delivered:'badge-green'};
   const stLabel={pending:'قيد الانتظار',printing:'طباعة',finishing:'تشطيب',ready:'جاهز',delivered:'تم التسليم'};
   document.getElementById('orders-tbody').innerHTML=orders.length?orders.map(o=>`<tr><td><strong style="color:var(--primary)">${o.id}</strong></td><td>${o.date||'—'}</td><td style="font-weight:700;color:var(--primary)">${i18n.fmt(o.total||0)}</td><td><span class="badge ${stMap[o.status]||'badge-yellow'}">${stLabel[o.status]||o.status}</span></td></tr>`).join(''):`<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--text-muted)">لا توجد طلبات بعد</td></tr>`;
 });
-function saveProfile(){document.getElementById('p-msg').style.display='block';setTimeout(()=>document.getElementById('p-msg').style.display='none',2000);}
+async function saveProfile(){const m=document.getElementById('p-msg');const r=await Auth.saveProfile(document.getElementById('p-name').value.trim(),document.getElementById('p-phone').value.trim());m.style.display='block';m.style.color=r.ok?'var(--green)':'var(--primary)';m.textContent=r.ok?'✓ تم الحفظ':'تعذر الحفظ';if(r.ok){document.getElementById('acc-name').textContent=r.user.name;}setTimeout(()=>m.style.display='none',2500);}
 </script></body></html>

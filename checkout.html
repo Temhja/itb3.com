@@ -62,10 +62,9 @@ document.getElementById('co-form').addEventListener('submit',async e=>{
   fd.append('cart',JSON.stringify(Cart.get()));fd.append('total',Cart.grandTotal());fd.append('note',localStorage.getItem('itb3_order_note')||'');
   const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
   try{
-    const r=await fetch('api/order.php',{method:'POST',body:fd});const d=await r.json();
+    const r=await fetch('api/order.php',{method:'POST',body:fd,credentials:'same-origin'});const d=await r.json();
     const msg=document.getElementById('co-msg');msg.style.display='block';
-    if(d.success){msg.style.background='rgba(22,163,74,0.1)';msg.style.color='#16a34a';msg.textContent=i18n.t('order_success')+' ('+d.order_id+')';Cart.clear();renderSummary();
-      if(Auth.isLoggedIn())Auth.saveOrder({id:d.order_id,total:Cart.grandTotal(),status:'pending',date:new Date().toLocaleDateString()});
+    if(d.success){msg.style.background='rgba(22,163,74,0.1)';msg.style.color='#16a34a';msg.textContent=i18n.t('order_success')+' ('+d.order_id+')'+(d.total?' — '+i18n.fmt(d.total):'');Cart.clear();renderSummary();
     }else{msg.style.background='rgba(214,40,40,0.1)';msg.style.color='var(--primary)';msg.textContent=i18n.t('order_error');}
   }catch{const msg=document.getElementById('co-msg');msg.style.display='block';msg.style.color='var(--primary)';msg.textContent=i18n.t('order_error');}
   btn.disabled=false;

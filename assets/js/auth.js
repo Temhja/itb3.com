@@ -1,86 +1,50 @@
+// Customer accounts. The account lives on the server (api/account.php); the browser only keeps a
+// copy of the signed-in customer's name for the header, refreshed from the server on every page.
 const Auth = (() => {
-  const USERS_KEY = 'itb3_users';
-  const SESSION_KEY = 'itb3_session';
-
-  const getUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; } };
-  const saveUsers = u => localStorage.setItem(USERS_KEY, JSON.stringify(u));
-  const getSession = () => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; } };
-  const setSession = u => sessionStorage.setItem(SESSION_KEY, JSON.stringify(u));
-  const clearSession = () => sessionStorage.removeItem(SESSION_KEY);
-
-  const register = (name, email, phone, password) => {
-    const users = getUsers();
-    if (users.find(u => u.email === email)) return { ok: false, error: 'email_exists' };
-    const user = { id: 'U' + Date.now(), name, email, phone, password: btoa(password), created: new Date().toISOString() };
-    users.push(user);
-    saveUsers(users);
-    const { password: _, ...safe } = user;
-    setSession(safe);
-    return { ok: true, user: safe };
-  };
-
-  const login = (email, password) => {
-    const users = getUsers();
-    const user = users.find(u => u.email === email && u.password === btoa(password));
-    if (!user) return { ok: false, error: 'invalid_credentials' };
-    const { password: _, ...safe } = user;
-    setSession(safe);
-    return { ok: true, user: safe };
-  };
-
-  const logout = () => { clearSession(); window.location.href = getRootPath() + 'index.html'; };
-
-  const current = () => getSession();
-  const isLoggedIn = () => !!getSession();
-
+  const KEY = 'itb3_me';
   const getRootPath = () => {
     const p = window.location.pathname;
-    if (p.includes('/account/') || p.includes('/admin/') || p.includes('/products/')) return '../';
-    return '';
+    return (p.includes('/account/') || p.includes('/admin/') || p.includes('/products/')) ? '../' : '';
+  };
+  const api = getRootPath() + 'api/account.php';
+  const cached = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } };
+  const cache = u => { try { u ? sessionStorage.setItem(KEY, JSON.stringify(u)) : sessionStorage.removeItem(KEY); } catch {} };
+  const post = async fields => {
+    const fd = new FormData(); Object.entries(fields).forEach(([k, v]) => fd.append(k, v));
+    try { return await (await fetch(api, { method: 'POST', body: fd, credentials: 'same-origin' })).json(); }
+    catch { return { success: false, error: 'network' }; }
+  };
+  const done = r => { if (r.success) { cache(r.user); updateNavAuth(); } return { ok: !!r.success, error: r.error, user: r.user }; };
+
+  const register = async (name, email, phone, password) => done(await post({ action: 'register', name, email, phone, password }));
+  const login = async (email, password) => done(await post({ action: 'login', email, password }));
+  const saveProfile = async (name, phone) => done(await post({ action: 'profile', name, phone }));
+  const logout = async () => { await post({ action: 'logout' }); cache(null); window.location.href = getRootPath() + 'index.html'; };
+
+  // Ask the server who is signed in. Pages that need the answer await this.
+  let _me;
+  const refresh = () => _me || (_me = fetch(api + '?me=1', { credentials: 'same-origin', cache: 'no-store' })
+    .then(r => r.json()).then(d => { cache(d.user || null); updateNavAuth(); return d.user || null; })
+    .catch(() => cached()));
+  const current = () => cached();
+  const isLoggedIn = () => !!cached();
+  const requireAuth = async () => {
+    const u = await refresh();
+    if (!u) window.location.href = getRootPath() + 'account/login.html?redirect=' + encodeURIComponent(window.location.href);
+    return u;
+  };
+  const getOrders = async () => {
+    try { return (await (await fetch(api + '?orders=1', { credentials: 'same-origin', cache: 'no-store' })).json()).orders || []; }
+    catch { return []; }
   };
 
-  const requireAuth = () => {
-    if (!isLoggedIn()) {
-      window.location.href = getRootPath() + 'account/login.html?redirect=' + encodeURIComponent(window.location.href);
-    }
-  };
-
-  const updateNavAuth = () => {
+  function updateNavAuth() {
     const user = current();
-    const loginEl = document.getElementById('nav-login');
-    const dashEl = document.getElementById('nav-dashboard');
-    const logoutEl = document.getElementById('nav-logout');
-    const userNameEl = document.getElementById('nav-username');
-    if (user) {
-      if (loginEl) loginEl.style.display = 'none';
-      if (dashEl) dashEl.style.display = 'flex';
-      if (logoutEl) logoutEl.style.display = 'flex';
-      if (userNameEl) userNameEl.textContent = user.name.split(' ')[0];
-    } else {
-      if (loginEl) loginEl.style.display = 'flex';
-      if (dashEl) dashEl.style.display = 'none';
-      if (logoutEl) logoutEl.style.display = 'none';
-    }
-  };
-
-  const getOrders = () => {
-    const user = current();
-    if (!user) return [];
-    try {
-      const all = JSON.parse(localStorage.getItem('itb3_user_orders_' + user.id)) || [];
-      return all;
-    } catch { return []; }
-  };
-
-  const saveOrder = order => {
-    const user = current();
-    if (!user) return;
-    const orders = getOrders();
-    orders.unshift(order);
-    localStorage.setItem('itb3_user_orders_' + user.id, JSON.stringify(orders));
-  };
-
-  return { register, login, logout, current, isLoggedIn, requireAuth, updateNavAuth, getRootPath, getOrders, saveOrder };
+    const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? 'flex' : 'none'; };
+    show('nav-login', !user); show('nav-dashboard', !!user); show('nav-logout', !!user);
+    const n = document.getElementById('nav-username');
+    if (n && user) n.textContent = user.name.split(' ')[0];
+  }
+  return { register, login, logout, saveProfile, refresh, current, isLoggedIn, requireAuth, updateNavAuth, getRootPath, getOrders };
 })();
-
-document.addEventListener('DOMContentLoaded', () => Auth.updateNavAuth());
+document.addEventListener('DOMContentLoaded', () => { Auth.updateNavAuth(); Auth.refresh(); });

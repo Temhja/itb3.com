@@ -1,10 +1,31 @@
 <?php
+date_default_timezone_set('Asia/Baghdad');
 header('Content-Type: application/json');
 require __DIR__.'/_auth.php';
+require __DIR__.'/_user.php';
 $of = __DIR__.'/../data/orders.json';
 $pf = __DIR__.'/../data/products.json';
 function load($f){if(!file_exists($f))return[];$r=file_get_contents($f);return json_decode($r,true)?:[];}
 function save($f,$d){return file_put_contents($f,json_encode($d,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));}
+const DELIVERY_FEE=5000; // flat delivery fee in IQD; keep equal to DELIVERY in assets/js/cart.js
+// Prices each cart line from the price lists: the list saved by the admin price screen (data/price-live.json)
+// and the one built from price-calc.js (data/price-index.json). A line whose price is in neither list is set
+// to the server's price and flagged; a line the lists do not know at all is kept and flagged for a manual check.
+function check_prices(array $items): array {
+  $lists=[];foreach(['price-live.json','price-index.json'] as $f){$d=load(__DIR__.'/../data/'.$f);if(!empty($d['index']))$lists[]=$d['index'];}
+  $sum=0;$flags=[];$out=[];
+  foreach($items as $it){
+    if(!is_array($it))continue;
+    $pid=(string)($it['productId']??'');$client=max(0,(int)($it['totalPrice']??0));
+    $key=implode('|',[(string)($it['size']??''),(string)(int)($it['qty']??0),(string)($it['paper']??''),(string)($it['coating']??''),(string)($it['sides']??'')]);
+    $valid=[];foreach($lists as $ix){if(isset($ix[$pid][$key]))$valid[]=(int)$ix[$pid][$key];}
+    if(!$valid){$flags[]=['product'=>$pid,'issue'=>'not_in_price_list','client'=>$client];$price=$client;}
+    elseif(in_array($client,$valid,true)){$price=$client;}
+    else{$price=$valid[0];$flags[]=['product'=>$pid,'issue'=>'price_corrected','client'=>$client,'server'=>$price];}
+    $it['totalPrice']=$price;$sum+=$price;$out[]=$it;
+  }
+  return ['items'=>$out,'total'=>$sum+($out?DELIVERY_FEE:0),'flags'=>$flags];
+}
 if($_SERVER['REQUEST_METHOD']==='GET'){
   if(isset($_GET['list'])){require_admin();$o=load($of);usort($o,fn($a,$b)=>strcmp($b['date']??'',$a['date']??''));echo json_encode(['orders'=>array_values($o)]);exit;}
   if(isset($_GET['track'])){$id=trim($_GET['track']);$o=load($of);$f=null;foreach($o as $x){if(($x['id']??'')===$id){$f=$x;break;}}echo json_encode($f?['found'=>true,'status'=>$f['status']??'pending','date'=>$f['date']??'']:['found'=>false]);exit;}
@@ -19,9 +40,15 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if(!$name||!$phone){echo json_encode(['success'=>false,'error'=>'missing fields']);exit;}
   $oid='ITB-'.strtoupper(substr(md5(microtime()),0,6));
   $dp='';if(!empty($_FILES['design']['name'])){$ud=__DIR__.'/../data/uploads/';if(!is_dir($ud))mkdir($ud,0755,true);$ext=strtolower(pathinfo($_FILES['design']['name'],PATHINFO_EXTENSION));$al=['pdf','ai','psd','jpg','jpeg','png','zip'];if(in_array($ext,$al)&&$_FILES['design']['size']<52428800){$fn=$oid.'.'.$ext;move_uploaded_file($_FILES['design']['tmp_name'],$ud.$fn);$dp='data/uploads/'.$fn;}}
-  $order=['id'=>$oid,'name'=>$name,'phone'=>$phone,'city'=>$city,'address'=>$address,'notes'=>$notes,'cart'=>json_decode($cart,true)?:[],'total'=>$total,'note'=>$note,'design'=>$dp,'status'=>'pending','date'=>date('Y-m-d H:i')];
+  // Never trust the total sent by the browser: price every line again from the server's own price lists.
+  $items=json_decode($cart,true)?:[];if(!$items){echo json_encode(['success'=>false,'error'=>'empty cart']);exit;}
+  $chk=check_prices($items);$clientTotal=$total;$total=$chk['total'];
+  $order=['id'=>$oid,'name'=>$name,'phone'=>$phone,'city'=>$city,'address'=>$address,'notes'=>$notes,'cart'=>$chk['items'],'total'=>$total,'delivery'=>DELIVERY_FEE,'note'=>$note,'design'=>$dp,'status'=>'pending','date'=>date('Y-m-d H:i')];
+  $cu=current_user();if($cu)$order['user_id']=$cu['id'];
+  if($chk['flags'])$order['price_flags']=$chk['flags'];
+  if($clientTotal!==$total)$order['client_total']=$clientTotal;
   $orders=load($of);$orders[]=$order;$saved=save($of,$orders);
   @mail('info@itb3.com',"طلب جديد ITB3 — $oid","الاسم: $name\nالهاتف: $phone\nالإجمالي: $total\nالسلة:\n$cart","From: noreply@itb3.com\r\nContent-Type: text/plain; charset=UTF-8");
-  echo json_encode(['success'=>$saved!==false,'order_id'=>$oid]);exit;
+  echo json_encode(['success'=>$saved!==false,'order_id'=>$oid,'total'=>$total]);exit;
 }
 echo json_encode(['ok'=>true]);

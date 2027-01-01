@@ -5,7 +5,8 @@
 <title>ITB3 — المنتج</title>
 <link rel="icon" type="image/svg+xml" href="assets/images/logo/favicon.svg">
 <meta name="theme-color" content="#BB1E50">
-<link rel="stylesheet" href="assets/css/style.css?v=d8a598e9">
+<link rel="stylesheet" href="assets/css/style.css?v=3d520b0a">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/images/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="اطبع">
 </head>
 <body class="font-arabic">
 <nav id="main-nav"></nav>
@@ -25,11 +26,12 @@
   </div></div>
 </footer>
 
-<script src="assets/js/i18n.js?v=ac1199e0"></script>
-<script src="assets/js/price-calc.js?v=fcd7faf1"></script>
-<script src="assets/js/cart.js?v=092b5175"></script>
-<script src="assets/js/auth.js?v=bb1042af"></script>
-<script src="assets/js/app.js?v=b1f00a98"></script>
+<script src="assets/js/i18n.js?v=133947ba"></script>
+<script src="assets/js/preflight.js?v=8c0bde76"></script>
+<script src="assets/js/price-calc.js?v=348e6fc9"></script>
+<script src="assets/js/cart.js?v=e46a5a3c"></script>
+<script src="assets/js/auth.js?v=5b46d0cb"></script>
+<script src="assets/js/app.js?v=0e98eca0"></script>
 <script src="assets/js/templates.js?v=99db91a6"></script>
 <script>
 let state = { productId:'', size:'', orientation:'', qty:0, paper:'', coating:'', sides:'', product:null };
@@ -187,14 +189,53 @@ async function pageRender() {
         <p class="delivery-note"><i class="i i-bolt"></i> <span data-i18n="delivery_note"></span></p>
         ${templatesForProduct(p.id)}
       </div>
+      ${designTools(p)}
     </div>
   `;
   i18n.render();
   updatePrice();
 }
 
+
+// ── Design tools: file check + mockup preview ───────────────────
+const MOCK_TYPE = p => p.categoryId === 'business-cards' ? 'card' : p.id === 'stickers' ? 'sticker' : p.id === 'advertising-bag' ? 'bag' : p.id === 'rollup-banner' ? 'rollup'
+  : ['flyer','brochure','letterhead','menu','catalogue','calendar','rice-paper','table-paper','vinyl-banner','spiral-notebook'].includes(p.id) ? 'sheet' : null;
+const NO_ARTWORK = ['plain-carton']; // sold unprinted: nothing to check
+function designTools(p) {
+  const tbl = PriceCalc.getTable(p.id);
+  if (NO_ARTWORK.includes(p.id) || (tbl && tbl.onRequest)) return '';
+  return `<section class="design-tools" id="design-tools">
+    <div class="dt-head"><span class="ai-chip"><i class="i i-sparkle"></i> ${Preflight.t('title')}</span><p>${Preflight.t('hint')}</p></div>
+    <label class="dt-pick"><input type="file" id="pf-file" accept=".pdf,.ai,.psd,.jpg,.jpeg,.png,.zip" hidden><i class="i i-clip"></i> <span id="pf-name">${Preflight.t('pick')}</span></label>
+    <div id="pf-out"></div>
+    <div id="pf-mock"></div>
+  </section>`;
+}
+let _pfFile = null;
+async function runPreflight() {
+  const out = document.getElementById('pf-out'), mock = document.getElementById('pf-mock');
+  if (!_pfFile || !out) return;
+  document.getElementById('pf-name').textContent = _pfFile.name;
+  out.innerHTML = `<p class="pf-wait">${Preflight.t('checking')}</p>`; mock.innerHTML = '';
+  const size = state.size, res = await Preflight.check(_pfFile, size);
+  if (size !== state.size) return; // the size changed while checking; a newer run is on its way
+  Preflight.render(out, res, size);
+  const type = MOCK_TYPE(state.product);
+  if (res.preview && type && res.status !== 'fail') {
+    const t = res.target || [90, 55], land = state.orientation === 'أفقي' ? true : state.orientation === 'عمودي' ? false : null;
+    let [w, h] = t; if (land === true && h > w) [w, h] = [h, w]; if (land === false && w > h && type !== 'card') [w, h] = [h, w];
+    const art = `style="background-image:url('${res.preview}');aspect-ratio:${w}/${h}"`;
+    const inner = { card: `<i class="m-art m-back" ${art}></i><i class="m-art" ${art}></i>`, sheet: `<i class="m-art m-back" ${art}></i><i class="m-art" ${art}></i>`,
+      sticker: `<i class="m-art" ${art}></i><i class="m-art" ${art}></i><i class="m-art" ${art}></i>`, bag: `<b class="m-handle"></b><i class="m-art" ${art}></i>`, rollup: `<i class="m-art" ${art}></i><b class="m-base"></b>` }[type];
+    mock.innerHTML = `<div class="mock mock-${type}${w > h ? ' is-land' : ''}">${inner}</div><p class="mock-note" data-i18n="mock_note"></p>`;
+    i18n.render();
+  }
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'pf-file') { _pfFile = e.target.files[0] || null; runPreflight(); } });
+
 function selectOpt(key, val) {
   state[key] = typeof val === 'string' ? val : Number(val);
+  if ((key === 'size' || key === 'orientation') && _pfFile) setTimeout(runPreflight, 0);
   // update UI
   document.querySelectorAll(`.option-pill[data-val]`).forEach(el => {
     // re-select within same group by finding which group
@@ -245,6 +286,11 @@ function updatePrice() {
     const vq = document.getElementById('val-qty'); if (vq) vq.textContent = state.qty;
     r = PriceCalc.calculate(state.productId, state.size, state.qty, state.paper, state.coating, state.sides);
   }
+  // Phone buy bar: total and "add to cart" stay in reach while the options scroll.
+  let bar = document.getElementById('buy-bar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'buy-bar'; bar.className = 'buy-bar'; bar.innerHTML = `<div><small data-i18n="total_price"></small><strong id="buy-bar-total"></strong></div><button class="btn-add-cart" onclick="addToCart()"><i class="i i-cart"></i> <span data-i18n="add_cart"></span></button>`; document.body.appendChild(bar); document.body.classList.add('has-buy-bar'); i18n.render(); }
+  bar.hidden = !!r.onRequest; document.body.classList.toggle('has-buy-bar', !r.onRequest);
+  document.getElementById('buy-bar-total').textContent = r.onRequest ? '' : i18n.fmt(r.total);
   const lang = i18n.getLang();
   const totalEl = document.getElementById('price-total');
   const unitEl = document.getElementById('price-unit');

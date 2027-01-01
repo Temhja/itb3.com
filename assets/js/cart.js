@@ -5,7 +5,7 @@ const Cart = (() => {
   const add = item => {
     const items = get();
     const ex = items.find(i => i.id === item.id && i.specKey === item.specKey);
-    if (ex) ex.qty += (item.qty || 1);
+    if (ex) Object.assign(ex, item, { id: ex.id }); // same product and options: keep one line, don't double the quantity
     else items.push({ ...item, qty: item.qty || 1 });
     save(items);
     showToast(i18n.t('add_cart') + ' ✓');
@@ -18,7 +18,7 @@ const Cart = (() => {
     if (it) { it.qty = qty; save(items); }
   };
   const clear = () => { localStorage.removeItem(KEY); updateBadge(); dispatch(); };
-  const count = () => get().reduce((s, i) => s + i.qty, 0);
+  const count = () => get().length; // number of order lines (each line's qty is its print quantity)
   const total = () => get().reduce((s, i) => s + i.totalPrice, 0);
   const updateBadge = () => {
     const c = count();

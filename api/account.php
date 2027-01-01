@@ -11,7 +11,7 @@ require __DIR__.'/_user.php';
 
 function out(array $d): void { echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function pub(array $u): array { return ['id' => $u['id'], 'name' => $u['name'], 'email' => $u['email'], 'phone' => $u['phone'] ?? '']; }
-function clean(string $k, int $max = 120): string { return mb_substr(trim(strip_tags((string)($_POST[$k] ?? ''))), 0, $max); }
+function clean(string $k, int $max = 120): string { $v = trim(strip_tags((string)($_POST[$k] ?? ''))); return function_exists('mb_substr') ? mb_substr($v, 0, $max) : substr($v, 0, $max * 4); }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $u = current_user();

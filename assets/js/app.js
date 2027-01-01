@@ -235,3 +235,66 @@ function buildCatCard(cat, base = '') {
     <div class="cat-card__count"></div>
   </a>`;
 }
+
+// ── Ask bar: "شتريد تطبع اليوم؟" ─────────────────────────────────
+// A keyword search that understands how people in Iraq name print products (كارت، بنر، علاكة…).
+// It matches words only; it does not generate anything.
+const ASK_WORDS = {
+  'standard-business-card': 'كارت كارتات كروت بزنس بطاقه بطاقات شخصي فيزيت card cards visit business',
+  'embossed-business-card': 'كارت منقوش بارز نافر بطاقه embossed', 'soft-touch-business-card': 'كارت سوفت مخمل ناعم بطاقه soft touch', 'transparent-business-card': 'كارت شفاف بلاستك pvc بطاقه transparent', 'square-business-card': 'كارت مربع بطاقه square',
+  'flyer': 'فلاير فلايرات منشور منشورات اعلان ورقي توزيع flyer flyers leaflet', 'brochure': 'بروشور بروشورات مطويه مطويات brochure',
+  'letterhead': 'ورق رسمي ليتر هيد ترويسه راسيه letterhead', 'catalogue': 'كتالوج كتلوك مجله catalog catalogue magazine', 'spiral-notebook': 'دفتر دفاتر نوت نوته notebook',
+  'trodat-stamp': 'ختم اختام stamp trodat', 'envelope': 'ظرف ظروف مغلف envelope', 'rollup-banner': 'رول اب رولاب ستاند عرض rollup roll up stand',
+  'vinyl-banner': 'بنر بانر فلكس فليكس لافته يافطه قطعه banner vinyl flex', 'menu': 'منيو قائمه طعام مطعم كافيه menu', 'calendar': 'تقويم روزنامه calendar',
+  'advertising-bag': 'كيس اكياس جنطه علاكه حقيبه ورقي bag bags', 'hexagonal-box': 'بوكس سداسي علبه مندي box', 'stickers': 'ستيكر ستيكرات لاصق ملصق ملصقات ليبل sticker stickers label',
+  'rice-paper': 'ورق رايز تغليف ساندويش لفه شاورما rice paper wrap', 'chicken-bucket': 'سطل كنتاكي دجاج بروستد bucket', 'fries-box': 'فنكر بطاطا علبه fries',
+  'burger-flag': 'علم اعلام عود اعواد برغر بركر flag', 'saj-box': 'صاج علبه بوكس saj', 'nylon-bag': 'نايلون كيس اكياس علاكه nylon plastic bag', 'table-paper': 'ورق طاوله سفره placemat table',
+  'rizo-box': 'ريزو رز علبه rizo rice box', 'burger-box': 'برغر بركر همبركر علبه بوكس burger box', 'plain-carton': 'كارتون كرتون كراتين شحن تخزين ساده carton shipping box',
+};
+const ASK_CATS = { restaurant: 'مطعم مطاعم كافيه كوفي اكل وجبات restaurant cafe food', 'business-cards': 'كارت بطاقه card', outdoor: 'خارجي محل واجهه outdoor', packaging: 'تغليف شحن packaging' };
+const askNorm = t => String(t || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/گ/g, 'ك').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const ASK_STOP = new Set(['اريد', 'ابي', 'احتاج', 'طباعه', 'اطبع', 'طبع', 'لي', 'الى', 'مال', 'مع', 'عدد', 'قطعه', 'حبه', 'print', 'i', 'want', 'need', 'for', 'a', 'the', 'of']);
+function smartFind(q, products) {
+  const words = askNorm(q).split(' ').filter(w => w.length > 1 && !ASK_STOP.has(w) && !/^\d+$/.test(w)).map(w => w.replace(/^(ال|لل|ل)(?=.{3,})/, ''));
+  if (!words.length) return [];
+  return products.map(p => {
+    const name = askNorm(Object.values(p.name).join(' ')), keys = askNorm(ASK_WORDS[p.id] || ''), cat = askNorm(ASK_CATS[p.categoryId] || ''), desc = askNorm(p.description ? p.description.ar : '');
+    let score = 0;
+    words.forEach((w, wi) => { const first = wi === 0 ? 1.5 : 1; /* the product noun usually comes first */ const hit = s => s.split(' ').some(k => k === w || (w.length > 2 && (k.startsWith(w) || (w.startsWith(k) && k.length > 2 && w.length - k.length <= 1))));
+      if (hit(keys)) score += 5 * first; else if (hit(name)) score += 4 * first; else if (hit(cat)) score += 2; else if (desc.includes(w)) score += 1; });
+    return { p, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).filter((x, i, all) => x.score >= all[0].score * 0.3).map(x => x.p);
+}
+function initAsk(products) {
+  const form = document.getElementById('ask-form'); if (!form || form.dataset.on) return; form.dataset.on = 1;
+  const inp = document.getElementById('ask-in'), box = document.getElementById('ask-results'), chips = document.getElementById('ask-chips');
+  const show = () => {
+    const q = inp.value.trim(), lang = i18n.getLang(); if (!q) { box.hidden = true; return []; }
+    const found = smartFind(q, products).slice(0, 4);
+    box.innerHTML = found.length ? found.map(p => { const tbl = PriceCalc.getTable(p.id); const min = tbl && !tbl.onRequest ? tbl.base[Math.max(...Object.keys(tbl.base).map(Number))] : 0;
+      return `<a href="product.html?id=${p.id}"><img src="${webp(p.image)}" alt="" width="56" height="42" loading="lazy"><span><strong>${p.name[lang] || p.name.ar}</strong><small>${min ? i18n.t('from') + ' ' + i18n.fmt(min) + ' / ' + i18n.t('per_piece') : i18n.t('price_on_request')}</small></span><i class="i i-bolt"></i></a>`; }).join('')
+      : `<a href="products/index.html" class="ask__none">${i18n.t('ask_none')}</a>`;
+    box.hidden = false; return found;
+  };
+  inp.addEventListener('input', show); inp.addEventListener('focus', show);
+  form.addEventListener('submit', e => { e.preventDefault(); const f = show(); if (f.length) location.href = 'product.html?id=' + f[0].id; else if (inp.value.trim()) location.href = 'products/index.html?q=' + encodeURIComponent(inp.value.trim()); });
+  document.addEventListener('click', e => { if (!form.contains(e.target)) box.hidden = true; });
+  const render = () => { chips.innerHTML = ['chip1', 'chip2', 'chip3', 'chip4'].map(k => `<button type="button">${i18n.t(k)}</button>`).join(''); };
+  render(); chips.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { inp.value = e.target.textContent; inp.focus(); show(); } });
+}
+
+// Installable web app: register the service worker (see /sw.js) and offer "install" when the browser allows it.
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') {
+  window.addEventListener('load', () => navigator.serviceWorker && navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+let _installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); _installEvt = e;
+  try { if (localStorage.getItem('itb3_install_dismissed')) return; } catch {}
+  if (document.getElementById('install-bar')) return;
+  const bar = document.createElement('div'); bar.id = 'install-bar'; bar.className = 'install-bar';
+  bar.innerHTML = `<img src="${root}assets/images/icons/icon-192.png" alt="" width="40" height="40"><div><strong data-i18n="install_t"></strong><span data-i18n="install_p"></span></div><button class="btn btn-primary btn-sm" id="install-yes" data-i18n="install_btn"></button><button id="install-no" aria-label="close">×</button>`;
+  document.body.appendChild(bar); i18n.render();
+  document.getElementById('install-yes').onclick = async () => { bar.remove(); _installEvt.prompt(); _installEvt = null; };
+  document.getElementById('install-no').onclick = () => { bar.remove(); try { localStorage.setItem('itb3_install_dismissed', '1'); } catch {} };
+});

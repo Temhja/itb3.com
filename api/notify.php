@@ -11,8 +11,7 @@ $out = function (array $d, int $code = 200) { http_response_code($code); echo js
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $cfg = notify_load();
-  $of = __DIR__ . '/../data/orders.json';
-  $orders = file_exists($of) ? (json_decode((string)file_get_contents($of), true) ?: []) : [];
+  $orders = json_read(live_file('orders'));
   $seen = array_flip($cfg['seen'] ?? []);
   $unread = [];
   foreach ($orders as $o) if (($o['status'] ?? '') === 'pending' && !isset($seen[$o['id'] ?? ''])) $unread[] = $o['id'];

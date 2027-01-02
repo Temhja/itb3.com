@@ -71,10 +71,10 @@ function post_text(string $k, int $max): string {
 }
 
 // Replace a file in one step, so another request never reads it half-written.
-function write_atomic(string $file, string $data): bool {
+function write_atomic(string $file, string $data, int $mode = 0600): bool {
   $tmp = $file . '.' . bin2hex(random_bytes(6)) . '.tmp';
   if (file_put_contents($tmp, $data) !== strlen($data)) { @unlink($tmp); return false; }
-  @chmod($tmp, 0600);
+  @chmod($tmp, $mode);
   if (rename($tmp, $file)) return true;
   @unlink($tmp); return false;
 }
@@ -98,6 +98,18 @@ function json_read(string $file): array {
   flock($h, LOCK_SH); $raw = (string)stream_get_contents($h); flock($h, LOCK_UN); fclose($h);
   $d = json_decode($raw, true);
   return is_array($d) ? $d : [];
+}
+
+// Orders and messages live in data/live-orders.json and data/live-messages.json. data/orders.json and
+// data/messages.json are in git, so a deploy could reset them: they are only copied from once, on first use.
+function live_file(string $name): string {
+  $live = DATA_DIR . "/live-$name.json"; $old = DATA_DIR . "/$name.json";
+  if (!file_exists($live) && file_exists($old)) {
+    $tmp = $live . '.' . bin2hex(random_bytes(6)) . '.tmp';
+    if (@copy($old, $tmp)) { @chmod($tmp, 0600); @link($tmp, $live); @unlink($tmp); } // link() never replaces a file another request just made
+    if (!file_exists($live)) return $old; // could not copy: keep working with the old file
+  }
+  return $live;
 }
 
 // Does the content match the extension? Stops a script or web page renamed to .pdf or .jpg.

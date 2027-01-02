@@ -4,7 +4,7 @@ date_default_timezone_set('Asia/Baghdad');
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
 require __DIR__ . '/_auth.php';
-$mf = __DIR__ . '/../data/messages.json';
+$mf = live_file('messages');
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['list'])) { require_admin(); exit(json_encode(['messages' => json_read($mf)])); }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') exit(json_encode(['success' => false]));

@@ -58,6 +58,11 @@ function renderSummary(){
 }
 // Check the design file against the first printed item in the cart before it is uploaded.
 document.getElementById('file-in').addEventListener('change',async e=>{const f=e.target.files[0];document.getElementById('fname').textContent=f?f.name:'';let out=document.getElementById('pf-out');if(!out){out=document.createElement('div');out.id='pf-out';e.target.closest('.form-group').appendChild(out);}if(!f){out.innerHTML='';return;}const it=Cart.get().find(i=>Preflight.parseSize(i.size))||Cart.get()[0];out.innerHTML=`<p class="pf-wait">${Preflight.t('checking')}</p>`;const res=await Preflight.check(f,it?it.size:'');Preflight.render(out,res,it?it.size:'');});
+const CO_ERR={
+  bad_file:{ar:'الملف ما انقبل. ارفع PDF أو AI أو PSD أو JPG أو PNG أو ZIP سليم، أو كمل الطلب بدون ملف ودزه عالواتساب.',en:'This file was not accepted. Upload a valid PDF, AI, PSD, JPG, PNG or ZIP, or order without it and send it on WhatsApp.'},
+  file_too_big:{ar:'الملف كبير. كمل الطلب بدون ملف ودز التصميم عالواتساب.',en:'The file is too large. Order without it and send the design on WhatsApp.'},
+  file_failed:{ar:'ما انرفع الملف. حاول مرة ثانية، أو كمل الطلب بدونه ودزه عالواتساب.',en:'The file did not upload. Try again, or order without it and send it on WhatsApp.'},
+  too_many:{ar:'طلبات كثيرة بوقت قصير. حاول بعد شوية أو اطلب عالواتساب.',en:'Too many orders in a short time. Try again later or order on WhatsApp.'}};
 document.getElementById('co-form').addEventListener('submit',async e=>{
   e.preventDefault();
   const fd=new FormData(e.target);
@@ -67,7 +72,7 @@ document.getElementById('co-form').addEventListener('submit',async e=>{
     const r=await fetch('api/order.php',{method:'POST',body:fd,credentials:'same-origin'});const d=await r.json();
     const msg=document.getElementById('co-msg');msg.style.display='block';
     if(d.success){msg.style.background='rgba(22,163,74,0.1)';msg.style.color='#16a34a';msg.textContent=i18n.t('order_success')+' ('+d.order_id+')'+(d.total?' — '+i18n.fmt(d.total):'');Cart.clear();renderSummary();
-    }else{msg.style.background='rgba(214,40,40,0.1)';msg.style.color='var(--primary)';msg.textContent=i18n.t('order_error');}
+    }else{msg.style.background='rgba(214,40,40,0.1)';msg.style.color='var(--primary)';const e=CO_ERR[d.error];msg.textContent=e?(e[i18n.getLang()]||e.ar):i18n.t('order_error');}
   }catch{const msg=document.getElementById('co-msg');msg.style.display='block';msg.style.color='var(--primary)';msg.textContent=i18n.t('order_error');}
   btn.disabled=false;
 });

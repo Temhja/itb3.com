@@ -20,8 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $u = current_user();
   if (isset($_GET['orders'])) {
     if (!$u) { http_response_code(401); out(['success' => false, 'error' => 'unauthorized']); }
-    $f = __DIR__.'/../data/orders.json';
-    $all = file_exists($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    $all = json_read(live_file('orders'));
     $mine = array_values(array_filter($all, fn($o) => ($o['user_id'] ?? '') === $u['id']));
     usort($mine, fn($a, $b) => strcmp($b['date'] ?? '', $a['date'] ?? ''));
     out(['orders' => array_map(fn($o) => ['id' => $o['id'], 'date' => $o['date'] ?? '', 'total' => $o['total'] ?? 0, 'status' => $o['status'] ?? 'pending'], $mine)]);

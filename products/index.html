@@ -39,6 +39,7 @@ async function pageRender(){
   const grid=document.getElementById('products-grid');
   grid.innerHTML=prods.length?prods.map(p=>buildCard(p,'../')).join(''):`<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted)">${({ar:'لا توجد نتائج',en:'No results',ku:'هیچ ئەنجامێک نییە'})[lang]}</div>`;
   i18n.render();
+  const cc=allC.find(c=>c.id===curCat);if(cc)document.querySelector('.page-title-bar h1').textContent=cc.name[lang]||cc.name.ar; // after render(), which writes the generic title
   document.querySelectorAll('.fade-up').forEach(el=>setTimeout(()=>el.classList.add('in'),50));
 }
 function setCat(c){curCat=c;pageRender();}

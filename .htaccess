@@ -5,6 +5,12 @@ RewriteEngine On
 RewriteRule ^data/(?!products\.json$) - [F,L]
 RewriteRule ^api/_ - [F,L]
 RewriteRule ^tools/ - [F,L]
+# One address for the site, so Google does not count www as a second copy.
+RewriteCond %{HTTP_HOST} ^www\.itb3\.com$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteRule ^(.*)$ https://itb3.com/$1 [R=301,L]
+# These pages go out through api/page.php, which adds titles, text and structured data for search engines.
+RewriteRule ^(index\.html|product\.html|products/(index\.html)?|sitemap\.xml)?$ api/page.php [L,QSA]
 RewriteRule ^(README\.md|\.gitignore)$ - [F,L]
 <IfModule mod_expires.c>
 ExpiresActive On

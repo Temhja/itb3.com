@@ -1,0 +1,14 @@
+/* Arabic info section under the home, category and product pages (written by api/page.php). */
+html:not([lang="ar"]) .seo-info{display:none}
+.seo-info{border-top:1px solid var(--border);font-size:.92rem;line-height:1.9;color:var(--text-mid)}
+.seo-info .container>*{max-width:760px}
+.seo-info h2{font-size:1.2rem;font-weight:800;color:var(--text);margin-bottom:8px}
+.seo-info h3{font-size:.98rem;font-weight:700;color:var(--text);margin:18px 0 4px}
+.seo-alt{font-size:.85rem;color:var(--text-muted)}
+.seo-info table{width:100%;max-width:420px;border-collapse:collapse;margin:20px 0}
+.seo-info caption{text-align:start;font-weight:700;color:var(--text);padding-bottom:8px}
+.seo-info th,.seo-info td{text-align:start;padding:8px 12px;border-bottom:1px solid var(--border)}
+.seo-info th{font-size:.82rem;background:var(--bg-gray)}
+.seo-links{display:flex;flex-wrap:wrap;gap:8px}
+.seo-links a{border:1.5px solid var(--border);border-radius:8px;padding:5px 12px;font-size:.85rem;color:var(--text)}
+.seo-links a:hover{border-color:var(--primary);color:var(--primary)}

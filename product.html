@@ -34,6 +34,7 @@
 <script src="assets/js/app.js?v=147656d0"></script>
 <script src="assets/js/templates.js?v=99db91a6"></script>
 <script>
+const SEO_TITLE = document.title; // written by api/page.php
 let state = { productId:'', size:'', orientation:'', qty:0, paper:'', coating:'', sides:'', product:null };
 
 async function pageRender() {
@@ -45,7 +46,7 @@ async function pageRender() {
   const p = data.products.find(x => x.id === id);
   if (!p) { document.getElementById('product-layout').innerHTML = '<p style="padding:60px;text-align:center">Product not found</p>'; return; }
   state.product = p; state.productId = p.id;
-  document.title = (p.name[lang]||p.name.ar) + ' — ITB3';
+  document.title = lang === 'ar' ? SEO_TITLE : (p.name[lang]||p.name.ar) + ' — ITB3';
 
   // Breadcrumb
   const cat = data.categories.find(c => c.id === p.categoryId);

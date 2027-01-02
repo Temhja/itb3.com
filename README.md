@@ -58,3 +58,7 @@ Fonts: Noto Kufi Arabic (headings), Vazirmatn (text). Header and footer are rend
 
 ---
 Made in Baghdad 🇮🇶
+
+## SEO
+- `api/page.php` serves the home, product list and product pages: it takes the `.html` file and adds title, description, share image, structured data and an Arabic info section. It also serves `/sitemap.xml`. Routes are in `.htaccess`.
+- Search texts are in `data/seo.json`, one entry per product and category. **New product?** Add its entry there and a 1200×630 JPG at `assets/images/og/<id>.jpg`. Without them the page falls back to the product name and the home share image.

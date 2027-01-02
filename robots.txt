@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://itb3.com/sitemap.xml

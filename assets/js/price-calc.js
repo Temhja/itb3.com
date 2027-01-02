@@ -84,18 +84,19 @@ const PriceCalc = {
       sides: { 'وجه واحد':0 },
       orientations: ['عمودي', 'أفقي'],
     },
-    // EL İLANI — 115 gr. parlak kuşe, tek yön (dijital/ofset en uygun) — bidolubaski.com, TL +KDV hariç
+    // فلاير — prices approved by HUS, 2 Jan 2027, per 1,000 (minimum 1,000), one or two sides. They replace the bidolubaski.com ones.
+    // Larger quantities are straight multiples of the 1,000 price until a volume price is given. A4 has no price yet.
     'flyer': {
       sizes: { 'A6 (10.5×14.8 سم)':1, 'DL (9.8×21 سم)':1, 'A5 (14.8×21 سم)':1, 'A4 (21×29.7 سم)':1 },
-      matrixTL: {
-        'A6 (10.5×14.8 سم)': { 100:71, 250:158, 500:298, 1000:572, 2000:1079, 5000:2540, 10000:4935 },
-        'DL (9.8×21 سم)': { 100:100, 250:239, 500:446, 1000:852, 2000:1616, 5000:3812, 10000:7398 },
-        'A5 (14.8×21 سم)': { 100:147, 250:356, 500:664, 1000:1275, 2000:2419, 5000:5712, 10000:11094 },
-        'A4 (21×29.7 سم)': { 100:295, 250:707, 500:1328, 1000:2552, 2000:4836, 5000:11426, 10000:22188 },
+      requestSizes: ['A4 (21×29.7 سم)'],
+      matrixIQD: {
+        'A6 (10.5×14.8 سم)': { 1000:75000, 2000:150000, 5000:375000, 10000:750000 },
+        'DL (9.8×21 سم)': { 1000:100000, 2000:200000, 5000:500000, 10000:1000000 },
+        'A5 (14.8×21 سم)': { 1000:125000, 2000:250000, 5000:625000, 10000:1250000 },
       },
-      paper: { 'كوشيه لامع 115 جرام':0, 'كوشيه لامع 135 جرام':{ tl:{ 'A6 (10.5×14.8 سم)': { 100:7, 250:15, 500:26, 1000:48, 2000:93, 5000:222, 10000:427 }, 'DL (9.8×21 سم)': { 100:9, 250:19, 500:40, 1000:73, 2000:140, 5000:331, 10000:641 }, 'A5 (14.8×21 سم)': { 100:13, 250:32, 500:58, 1000:111, 2000:0, 5000:0, 10000:0 }, 'A4 (21×29.7 سم)': { 100:25, 250:62, 500:116, 1000:220, 2000:420, 5000:992, 10000:1927 } } } },
+      paper: { 'كوشيه لامع 115 جرام':0 },
       coating: { 'بدون':0 },
-      sides: { 'وجه واحد':0, 'وجهان':{ tl:{ 'A6 (10.5×14.8 سم)': { 100:40, 250:89, 500:168, 1000:323, 2000:608, 5000:1435, 10000:2785 }, 'DL (9.8×21 سم)': { 100:58, 250:134, 500:252, 1000:480, 2000:912, 5000:2151, 10000:4175 }, 'A5 (14.8×21 سم)': { 100:84, 250:202, 500:376, 1000:720, 2000:1365, 5000:3225, 10000:6262 }, 'A4 (21×29.7 سم)': { 100:167, 250:401, 500:750, 1000:1440, 2000:2730, 5000:6450, 10000:12525 } } } },
+      sides: { 'وجه واحد':0, 'وجهان':0 },
       orientations: ['عمودي', 'أفقي'],
     },
     // BROŞÜR — 115 gr. parlak kuşe, çift yön, kırımlı (açık ebat) — bidolubaski.com, TL +KDV hariç
@@ -405,7 +406,8 @@ const PriceCalc = {
   _calc(productId, size, qty, paper, coating, sides) {
     const tbl = this.tables[productId];
     if (!tbl) return { total: 0, perUnit: 0 };
-    if (tbl.onRequest) return { total: 0, perUnit: 0, basePerUnit: 0, sizeMultiplier: 1, onRequest: true };
+    // `requestSizes`: sizes of a priced product that have no price yet
+    if (tbl.onRequest || (tbl.requestSizes || []).includes(size)) return { total: 0, perUnit: 0, basePerUnit: 0, sizeMultiplier: 1, onRequest: true };
 
     if (tbl.matrixIQD) { // selling prices entered directly in IQD (no supplier conversion)
       let total = (tbl.matrixIQD[size] || {})[qty];

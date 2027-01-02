@@ -1005,6 +1005,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .product-price-ask{font-size:.95rem;color:var(--teal-text)}
 .on-request .qty-option__price,.on-request .btn-add-cart,.on-request .price-box__breakdown{display:none}
 .on-request .price-box__total{font-size:1.5rem}
+.sign-form{margin-bottom:18px}
+.sign-form .form-group{margin-bottom:0}
+.sign-hint,.sign-photo{font-size:.83rem;color:var(--text-mid);line-height:1.8}
+.sign-hint{margin-top:-8px}
 .on-request.no-min .option-group:has(.qty-table){display:none}
 
 /* Delivery fee in the top bar (shown on every page) */

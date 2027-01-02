@@ -336,6 +336,7 @@ const ASK_WORDS = {
   'flyer': 'فلاير فلايرات منشور منشورات اعلان ورقي توزيع flyer flyers leaflet', 'brochure': 'بروشور بروشورات مطويه مطويات brochure',
   'letterhead': 'ورق رسمي ليتر هيد ترويسه راسيه letterhead', 'catalogue': 'كتالوج كتلوك مجله catalog catalogue magazine', 'spiral-notebook': 'دفتر دفاتر نوت نوته notebook',
   'trodat-stamp': 'ختم اختام stamp trodat', 'envelope': 'ظرف ظروف مغلف envelope', 'rollup-banner': 'رول اب رولاب ستاند عرض rollup roll up stand',
+  '3d-letters': 'حروف حرف بارزه بارز ثري دي 3d يافطه لافته لوحه واجهه واجهات محل تركيب letters sign signage shopfront facade',
   'vinyl-banner': 'بنر بانر فلكس فليكس لافته يافطه قطعه banner vinyl flex', 'menu': 'منيو قائمه طعام مطعم كافيه menu', 'calendar': 'تقويم روزنامه calendar',
   'advertising-bag': 'كيس اكياس جنطه علاكه حقيبه ورقي bag bags', 'hexagonal-box': 'بوكس سداسي علبه مندي box', 'stickers': 'ستيكر ستيكرات لاصق ملصق ملصقات ليبل sticker stickers label',
   'rice-paper': 'ورق رايز تغليف ساندويش لفه شاورما rice paper wrap', 'chicken-bucket': 'سطل كنتاكي دجاج بروستد bucket', 'fries-box': 'فنكر بطاطا علبه fries',

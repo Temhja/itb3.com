@@ -214,6 +214,8 @@ const PriceCalc = {
     'nylon-bag':      { onRequest:true, unit:'kg', sizes: { 'حسب الطلب':1 }, base: { 100:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'table-paper':    { onRequest:true, unit:'sheets', sizes: { 'قياس واحد':1 }, base: { 5000:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     'rizo-box':       { onRequest:true, unit:'pcs', sizes: { '600cc':1, '750cc':1, '1000cc':1 }, base: { 0:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
+    // حروف بارزة — made and installed per shopfront, added 2 Jan 2027 without prices. `sign` shows the quote form in product.html.
+    '3d-letters':     { onRequest:true, sign:true, unit:'pcs', sizes: { 'حسب الطلب':1 }, base: { 0:0 }, paper: { '—':0 }, coating: { '—':0 }, sides: { '—':0 }, orientations: ['—'] },
     // ورق الرايز (food wrapping paper) 25×35 cm — prices given by HUS, 1 Dec 2026, per 1,000 sheets:
     //   10,000 sheets: 75,000 colour / 70,000 single colour · 5,000 sheets: 95,000 colour
     'rice-paper': {

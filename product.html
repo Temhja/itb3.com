@@ -5,7 +5,7 @@
 <title>ITB3 — المنتج</title>
 <link rel="icon" type="image/svg+xml" href="assets/images/logo/favicon.svg">
 <meta name="theme-color" content="#BB1E50">
-<link rel="stylesheet" href="assets/css/style.css?v=4e1f95d2">
+<link rel="stylesheet" href="assets/css/style.css?v=3aa31d42">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/images/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="اطبع">
 </head>
 <body class="font-arabic">
@@ -26,12 +26,12 @@
   </div></div>
 </footer>
 
-<script src="assets/js/i18n.js?v=748480f1"></script>
+<script src="assets/js/i18n.js?v=384f9177"></script>
 <script src="assets/js/preflight.js?v=eacadb49"></script>
-<script src="assets/js/price-calc.js?v=fc2ab262"></script>
+<script src="assets/js/price-calc.js?v=0420a755"></script>
 <script src="assets/js/cart.js?v=e46a5a3c"></script>
 <script src="assets/js/auth.js?v=5b46d0cb"></script>
-<script src="assets/js/app.js?v=e902d932"></script>
+<script src="assets/js/app.js?v=6eff623d"></script>
 <script src="assets/js/templates.js?v=99db91a6"></script>
 <script>
 const SEO_TITLE = document.title; // written by api/page.php
@@ -176,6 +176,8 @@ async function pageRender() {
         </div>
       </div>` : ''}
 
+      ${tbl.sign ? signForm() : ''}
+
       <!-- Price Box -->
       <div class="price-box" id="price-box">
         <div class="price-box__title" data-i18n="total_price"></div>
@@ -184,16 +186,43 @@ async function pageRender() {
         <div class="price-box__breakdown" id="price-breakdown"></div>
         <div class="price-box__actions">
           <button class="btn-add-cart" onclick="addToCart()"><i class="i i-cart"></i> <span data-i18n="add_cart"></span></button>
-          <button class="btn-wa" onclick="orderWA()"><i class="i i-chat"></i> <span data-i18n="order_wa"></span></button>
+          <button class="btn-wa" onclick="orderWA()"><i class="i i-chat"></i> <span data-i18n="${tbl.sign ? 'sg_send' : 'order_wa'}"></span></button>
         </div>
-        <p class="delivery-note"><i class="i i-bolt"></i> <span data-i18n="delivery_note"></span></p>
+        ${tbl.sign ? '' : '<p class="delivery-note"><i class="i i-bolt"></i> <span data-i18n="delivery_note"></span></p>'}
         ${templatesForProduct(p.id)}
       </div>
       ${designTools(p)}
     </div>
   `;
+  Object.entries(sign).forEach(([k, v]) => { const el = document.getElementById('sg-' + k); if (el) el.value = v; });
   i18n.render();
   updatePrice();
+}
+
+// ── 3D letters: made and installed per shopfront, so the page collects what a quote needs ──
+const sign = { text:'', w:'', h:'', area:'', notes:'' }; // kept here so a language switch does not clear the form
+function signForm() {
+  const field = (k, attrs, full) => `<div class="form-group${full ? ' full' : ''}"><label class="form-label" for="sg-${k}" data-i18n="sg_${k}"></label>
+    <input class="form-input" id="sg-${k}" ${attrs} oninput="sign.${k}=this.value;this.classList.remove('error')"></div>`;
+  const size = 'type="number" inputmode="numeric" min="1" max="10000" dir="ltr"';
+  return `<div class="form-grid sign-form">
+    ${field('text', 'maxlength="120" required data-i18n-ph="sg_text_ph"', true)}
+    ${field('w', size)}${field('h', size)}
+    <p class="full sign-hint" data-i18n="sg_opt"></p>
+    ${field('area', 'maxlength="80" data-i18n-ph="sg_area_ph"', true)}
+    ${field('notes', 'maxlength="300" data-i18n-ph="sg_notes_ph"', true)}
+    <p class="full sign-photo"><i class="i i-chat"></i> <span data-i18n="sg_photo"></span></p>
+  </div>`;
+}
+function orderSign(name) {
+  const v = k => sign[k].trim();
+  if (!v('text')) { const el = document.getElementById('sg-text'); el.classList.add('error'); el.focus(); return; }
+  const size = v('w') || v('h') ? `${v('w') || '؟'} عرض × ${v('h') || '؟'} ارتفاع (سم)` : 'ما أعرفه بعد';
+  const lines = [`🖨️ *ITB3 — طلب عرض سعر*`, '', `الخدمة: ${name} (تصنيع وتركيب)`, `النص: ${v('text')}`, `قياس المكان: ${size}`];
+  if (v('area')) lines.push(`المنطقة: ${v('area')}`);
+  if (v('notes')) lines.push(`تفاصيل: ${v('notes')}`);
+  lines.push('', 'راح أدزلكم صورة الواجهة والشعار.');
+  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
 }
 
 
@@ -354,6 +383,7 @@ function orderWA() {
   const name = state.product.name[lang]||state.product.name.ar;
   if (r.onRequest) {
     const tbl = PriceCalc.getTable(state.productId), u = (PriceCalc.units[tbl.unit] || PriceCalc.units.pcs).ar;
+    if (tbl.sign) return orderSign(state.product.name.ar);
     const q = `🖨️ *ITB3 — طلب عرض سعر*\n\nالمنتج: ${name}\nالقياس: ${state.size}${state.qty ? `\nالكمية: ${state.qty} ${u}` : ''}\n\nأريد معرفة السعر.`;
     window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(q)}`,'_blank');
     return;

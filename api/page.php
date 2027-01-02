@@ -75,23 +75,26 @@ if ($type === 'product') {
     $pr = prices($id); $c = $cats[$p['categoryId']] ?? null;
     $title = $s['title'].' | اطبع.com'; $canon = url_product($id);
     $from = $pr ? 'يبدأ من '.iqd(reset($pr['by'])).' لعدد '.number_format(key($pr['by'])) : '';
-    $desc = $s['desc'].($from ? ' السعر '.$from.'.' : '').' اطلب أونلاين، التوصيل 5,000 د.ع.';
+    $service = !empty($s['service']); // made and installed on site: no delivery fee, cart or file upload in its texts
+    $desc = $s['desc'].($service ? '' : ($from ? ' السعر '.$from.'.' : '').' اطلب أونلاين، التوصيل 5,000 د.ع.');
     if (is_file(ROOT."/assets/images/og/$id.jpg")) $img = "assets/images/og/$id.jpg";
     if ($c) $crumbs[] = [$c['name']['ar'], url_cat($c['id'])];
     $crumbs[] = [$p['name']['ar'], $canon];
     if ($pr) $ld[] = ['@type' => 'Product', '@id' => SITE.$canon.'#product', 'name' => $p['name']['ar'], 'alternateName' => [$p['name']['en'], $s['n']], 'description' => $p['description']['ar'],
       'image' => SITE.'/'.photo($p), 'sku' => $id, 'category' => $c['name']['ar'] ?? '', 'brand' => ['@type' => 'Brand', 'name' => 'ITB3'],
       'offers' => ['@type' => 'AggregateOffer', 'priceCurrency' => 'IQD', 'lowPrice' => $pr['low'], 'highPrice' => $pr['high'], 'offerCount' => $pr['n'], 'availability' => 'https://schema.org/InStock', 'url' => SITE.$canon, 'seller' => ['@id' => SITE.'/#org']]];
+    if ($service) $ld[] = ['@type' => 'Service', '@id' => SITE.$canon.'#service', 'name' => $p['name']['ar'], 'alternateName' => $p['name']['en'], 'description' => $p['description']['ar'], 'image' => SITE.'/'.photo($p), 'url' => SITE.$canon, 'provider' => ['@id' => SITE.'/#org']];
     // First paint, replaced by the calculator as soon as the scripts run.
     $html = preg_replace_callback('~(<div class="product-layout" id="product-layout">).*?</div>~s', fn($m) => $m[1]
       .'<div class="product-gallery"><div class="product-gallery__main"><img src="'.h(photo($p)).'" alt="'.h($p['name']['ar'].' — '.$s['alt']).'" width="1000" height="747"></div></div>'
       .'<div class="calc-panel"><h1 class="product-title">'.h($p['name']['ar']).'</h1><p>'.h($p['description']['ar']).'</p>'.($from ? '<p><strong>'.h($from).'</strong></p>' : '').'</div>', $html, 1);
     $qa = [];
-    if ($pr) $qa[] = ['شكد سعر '.$s['n'].'؟', 'السعر '.$from.'، ويتغير حسب القياس والكمية والورق. الحاسبة فوق تطلعلك السعر النهائي بالدينار قبل ما تطلب.'];
+    if ($service) $qa[] = ['شكد سعر '.$s['n'].'؟', 'السعر حسب النص وقياس الواجهة. اكتب التفاصيل فوق ودزها على الواتساب ويه صورة الواجهة، ونرجعلك بالسعر.'];
+    elseif ($pr) $qa[] = ['شكد سعر '.$s['n'].'؟', 'السعر '.$from.'، ويتغير حسب القياس والكمية والورق. الحاسبة فوق تطلعلك السعر النهائي بالدينار قبل ما تطلب.'];
     else $qa[] = ['شكد سعر '.$s['n'].'؟', 'السعر حسب القياس والكمية. دزلنا طلبك على الواتساب ونرجعلك بالسعر.'];
     if ($pr) $qa[] = ['شنو أقل كمية؟', number_format(array_key_first($pr['by'])).' '.$s['unit'].'.'];
-    $qa[] = ['شكد أجور التوصيل؟', '5,000 د.ع تنضاف على كل طلب.'];
-    $qa[] = ['شلون أطلب؟', $id === 'plain-carton' ? 'اختار القياس والكمية، وكمل الطلب من الموقع أو عبر الواتساب.' : 'اختار المواصفات، ضيف المنتج للسلة، وارفع ملف التصميم ويه الطلب. أو دز الطلب مباشرة على الواتساب.'];
+    if (!$service) $qa[] = ['شكد أجور التوصيل؟', '5,000 د.ع تنضاف على كل طلب.'];
+    $qa[] = ['شلون أطلب؟', $service ? 'اكتب الاسم والقياس والمنطقة، واضغط زر الواتساب. الرسالة تطلع جاهزة، بس ضيف وياها صورة الواجهة والشعار.' : ($id === 'plain-carton' ? 'اختار القياس والكمية، وكمل الطلب من الموقع أو عبر الواتساب.' : 'اختار المواصفات، ضيف المنتج للسلة، وارفع ملف التصميم ويه الطلب. أو دز الطلب مباشرة على الواتساب.')];
     $table = '';
     if ($pr && count($pr['rows']) > 1) {
       $rows = ''; foreach (array_slice($pr['rows'], 0, 7, true) as $q => $v) $rows .= '<tr><td>'.number_format($q).'</td><td>'.iqd($v).'</td></tr>';

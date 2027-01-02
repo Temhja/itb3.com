@@ -4,7 +4,7 @@
 if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) { http_response_code(404); exit; }
 
 const NOTIFY_FILE = __DIR__ . '/../data/notify.json';
-const NOTIFY_DEFAULT_EMAILS = 'info@itb3.com'; // until changed in the admin panel
+const NOTIFY_DEFAULT_EMAILS = 'ceo@itb3.com'; // until changed in the admin panel
 const NOTIFY_FROM = 'noreply@itb3.com';
 
 function notify_load(): array {

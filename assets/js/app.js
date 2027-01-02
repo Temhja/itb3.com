@@ -61,10 +61,14 @@ function renderChrome() {
     <a href="${root}cart.html" class="nav-action-btn" style="position:relative"><span class="icon">${ICO('cart')}</span><span data-i18n="nav_cart"></span><span class="cart-count">0</span></a>
   </div>
 </div></div></nav>
-<div class="cat-bar"><div class="container"><div class="cat-bar-inner" id="cat-bar"></div></div></div>
+<div class="cat-bar"><div class="container"><div class="cat-bar-inner" id="cat-bar"></div></div><div class="mega" id="mega" hidden></div></div>
+<div class="mega-dim" id="mega-dim"></div>
 <div id="mob-overlay"></div>
 <aside id="mob-nav">
   <div class="mob-nav-head">${LOGO('', 'logo-sm')}<button class="menu-toggle" aria-label="close" style="font-size:1.3rem;color:#666">✕</button></div>
+  <div class="mob-search"><input type="search" id="mob-search" data-i18n-ph="search_ph" aria-label="search" autocomplete="off">${ICO('search')}</div>
+  <div id="mob-sub" hidden></div>
+  <div id="mob-cats"></div>
   <nav class="mob-nav-links">
     ${[['index.html', 'home', 'nav_home'], ['products/index.html', 'tag', 'nav_products'], ['templates.html', 'file', 'nav_templates'], ['about.html', 'info', 'nav_about'], ['contact.html', 'phone', 'nav_contact'], ['track-order.html', 'box', 'nav_track'], ['cart.html', 'cart', 'nav_cart'], ['account/login.html', 'user', 'nav_login']]
       .map(([h, i, k]) => `<a href="${root}${h}" class="mob-nav-link"><span class="ico">${ICO(i)}</span><span data-i18n="${k}"></span></a>`).join('')}
@@ -109,14 +113,16 @@ function renderChrome() {
 async function renderChromeCats() {
   const data = await loadData(), lang = i18n.getLang(), cur = getParam('cat');
   const cb = document.getElementById('cat-bar');
-  if (cb) cb.innerHTML = data.categories.map(c => `<a href="${root}products/index.html?cat=${c.id}" class="cat-bar-item${cur === c.id ? ' active' : ''}"><span class="cat-icon">${ICO(c.icon)}</span>${c.name[lang] || c.name.ar}</a>`).join('');
+  if (cb) cb.innerHTML = data.categories.map(c => `<a href="${root}products/index.html?cat=${c.id}" class="cat-bar-item${cur === c.id ? ' active' : ''}" data-cat="${c.id}" aria-expanded="false" aria-controls="mega"><span class="cat-icon">${ICO(c.icon)}</span>${c.name[lang] || c.name.ar}${ICO('chevron')}</a>`).join('');
+  const mc = document.getElementById('mob-cats');
+  if (mc) mc.innerHTML = `<h3 class="mob-title">${i18n.t('cats_title')}</h3>` + data.categories.map(c => `<button type="button" class="mob-cat" data-cat="${c.id}"><span class="mob-cat__ico">${ICO(c.icon)}</span><span class="mob-cat__name">${c.name[lang] || c.name.ar}</span><small>${data.products.filter(p => p.categoryId === c.id).length}</small>${ICO('chevron')}</button>`).join('');
   const fl = document.getElementById('footer-cats-list');
   if (fl) fl.innerHTML = data.categories.map(c => `<li><a href="${root}products/index.html?cat=${c.id}">${c.name[lang] || c.name.ar}</a></li>`).join('');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   renderChrome();
-  initNav(); initMobileMenu(); initLangSwitch(); initSlider();
+  initNav(); initMobileMenu(); initMegaMenu(); initLangSwitch(); initSlider();
   initScrollAnim(); initWAFloat(); markActive();
 });
 
@@ -136,6 +142,7 @@ function initLangSwitch() {
   document.querySelectorAll('.lang-btn').forEach(b => {
     b.addEventListener('click', () => {
       i18n.setLang(b.dataset.lang);
+      closeMega(); mobMenuView();
       renderChromeCats();
       if (typeof pageRender === 'function') pageRender();
     });
@@ -146,11 +153,102 @@ function initMobileMenu() {
   const toggle = document.querySelectorAll('.menu-toggle');
   const overlay = document.getElementById('mob-overlay');
   const nav = document.getElementById('mob-nav');
-  const open = () => { nav?.classList.add('open'); overlay?.classList.add('on'); document.body.classList.add('no-scroll'); };
+  const open = () => { mobMenuView(); nav?.classList.add('open'); overlay?.classList.add('on'); document.body.classList.add('no-scroll'); };
   const close = () => { nav?.classList.remove('open'); overlay?.classList.remove('on'); document.body.classList.remove('no-scroll'); };
   toggle.forEach(t => t.addEventListener('click', () => nav?.classList.contains('open') ? close() : open()));
   overlay?.addEventListener('click', close);
   document.querySelectorAll('.mob-nav-link').forEach(l => l.addEventListener('click', close));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav?.classList.contains('open')) close(); });
+  document.getElementById('mob-cats')?.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) mobMenuView({ cat: b.dataset.cat }); });
+  document.getElementById('mob-sub')?.addEventListener('click', e => { if (e.target.closest('.mob-back')) mobMenuView({ back: true }); });
+  const search = document.getElementById('mob-search');
+  search?.addEventListener('input', () => mobMenuView({ q: search.value.trim() }));
+  search?.addEventListener('keydown', e => { if (e.key === 'Enter' && search.value.trim()) location.href = root + 'products/index.html?q=' + encodeURIComponent(search.value.trim()); });
+}
+
+// ── Interactive menu ────────────────────────────────────────────
+// Desktop: each category opens a panel of its products with photo and price, plus a large preview.
+// Phone: the drawer goes category → products, and searches as you type.
+const menuPrice = p => {
+  const tbl = PriceCalc.getTable(p.id);
+  if (!tbl || tbl.onRequest) return i18n.t('price_on_request');
+  return `${i18n.t('from')} <b>${i18n.fmt(tbl.base[Math.max(...Object.keys(tbl.base).map(Number))] || 0)}</b> ${i18n.t('per_unit')}`;
+};
+const menuItem = p => `<a href="${root}product.html?id=${p.id}" class="menu-item" data-id="${p.id}"><img src="${root}${webp(p.image)}" alt="" width="64" height="48"><span><strong>${p.name[i18n.getLang()] || p.name.ar}</strong><small>${menuPrice(p)}</small></span></a>`;
+
+// No argument: back to the category list. {cat}: that category's products. {q}: search results.
+async function mobMenuView({ cat, q, back } = {}) {
+  const nav = document.getElementById('mob-nav'), sub = document.getElementById('mob-sub'), search = document.getElementById('mob-search');
+  if (!nav || !sub) return;
+  const prev = sub.dataset.cat;
+  if (!q && search) search.value = '';
+  nav.classList.toggle('in-sub', !!(cat || q));
+  sub.hidden = !(cat || q);
+  if (!cat && !q) { if (back) nav.querySelector(`.mob-cat[data-cat="${prev}"]`)?.focus(); return; }
+  const { categories, products } = await loadData(), lang = i18n.getLang();
+  if (q && search.value.trim() !== q) return; // an older keystroke finished late
+  if (q) {
+    const found = smartFind(q, products).slice(0, 8);
+    sub.innerHTML = found.length ? found.map(menuItem).join('') : `<a href="${root}products/index.html" class="menu-all">${i18n.t('ask_none')}</a>`;
+    return;
+  }
+  const c = categories.find(x => x.id === cat);
+  sub.dataset.cat = cat;
+  sub.innerHTML = `<button type="button" class="mob-back">${ICO('chevron')}<span>${c.name[lang] || c.name.ar}</span></button>` +
+    products.filter(p => p.categoryId === cat).map(menuItem).join('') +
+    `<a href="${root}products/index.html?cat=${cat}" class="menu-all">${i18n.t('view_all')}</a>`;
+  nav.scrollTop = 0;
+  sub.querySelector('.mob-back').focus({ preventScroll: true });
+}
+
+function closeMega() {
+  const mega = document.getElementById('mega');
+  if (!mega || mega.hidden) return;
+  mega.hidden = true; mega.dataset.cat = '';
+  document.getElementById('mega-dim').classList.remove('on');
+  document.querySelectorAll('.cat-bar-item').forEach(a => a.setAttribute('aria-expanded', 'false'));
+}
+
+function initMegaMenu() {
+  const bar = document.getElementById('cat-bar'), mega = document.getElementById('mega');
+  if (!bar || !mega) return;
+  const wrap = bar.closest('.cat-bar');
+  let timer, touch = false;
+  const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(fn, ms); };
+  const preview = p => {
+    const lang = i18n.getLang(), box = mega.querySelector('.mega-view');
+    if (box.dataset.id === p.id) return;
+    box.dataset.id = p.id; box.href = `${root}product.html?id=${p.id}`;
+    box.innerHTML = `<span class="mega-view__img">${p.badge ? `<em>${p.badge[lang] || p.badge.ar}</em>` : ''}<img src="${root}${webp(p.image)}" alt="" width="400" height="300"></span><strong>${p.name[lang] || p.name.ar}</strong><span class="mega-view__desc">${p.description[lang] || p.description.ar || ''}</span><span class="mega-view__foot"><small>${menuPrice(p)}</small><span class="btn btn-primary btn-sm">${i18n.t('shop_now')}</span></span>`;
+    mega.querySelectorAll('.menu-item').forEach(a => a.classList.toggle('on', a.dataset.id === p.id));
+  };
+  const open = async id => {
+    const { categories, products } = await loadData(), lang = i18n.getLang();
+    if (mega.dataset.cat === id && !mega.hidden) return;
+    const c = categories.find(x => x.id === id), list = products.filter(p => p.categoryId === id);
+    if (!c || !list.length) return closeMega();
+    mega.dataset.cat = id;
+    mega.innerHTML = `<div class="container mega-in"><div class="mega-list"><div class="mega-head"><h3>${c.name[lang] || c.name.ar}</h3><a href="${root}products/index.html?cat=${id}">${i18n.t('view_all')} (${list.length})</a></div><div class="mega-grid">${list.map(menuItem).join('')}</div></div><a class="mega-view" tabindex="-1" aria-hidden="true"></a></div>`;
+    mega.hidden = false;
+    document.getElementById('mega-dim').classList.add('on');
+    bar.querySelectorAll('.cat-bar-item').forEach(a => a.setAttribute('aria-expanded', a.dataset.cat === id));
+    preview(list[0]);
+  };
+  const itemOf = e => e.target.closest('.cat-bar-item');
+  // Mouse: a short delay, so crossing the bar on the way to the page or the panel does not switch categories.
+  bar.addEventListener('pointerover', e => { const a = itemOf(e); if (a && e.pointerType === 'mouse') later(() => open(a.dataset.cat), mega.hidden ? 90 : 160); });
+  mega.addEventListener('pointerenter', () => clearTimeout(timer));
+  wrap.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') later(closeMega, 200); });
+  // Touch (tablets): first tap opens the panel, second tap goes to the category page.
+  bar.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
+  bar.addEventListener('click', e => { const a = itemOf(e); if (a && touch && mega.dataset.cat !== a.dataset.cat) { e.preventDefault(); open(a.dataset.cat); } touch = false; });
+  // Keyboard: ↓ opens and enters the panel, Esc closes it, Enter still follows the link.
+  bar.addEventListener('keydown', async e => { const a = itemOf(e); if (a && e.key === 'ArrowDown') { e.preventDefault(); await open(a.dataset.cat); mega.querySelector('.menu-item')?.focus(); } });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape' || mega.hidden) return; clearTimeout(timer); const a = bar.querySelector(`[data-cat="${mega.dataset.cat}"]`), inside = mega.contains(document.activeElement); closeMega(); if (inside) a?.focus(); });
+  wrap.addEventListener('focusout', e => { if (e.relatedTarget && !wrap.contains(e.relatedTarget)) closeMega(); });
+  document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) closeMega(); });
+  const pick = async e => { const a = e.target.closest('.menu-item'); if (!a) return; const p = (await loadData()).products.find(x => x.id === a.dataset.id); if (p && !mega.hidden) preview(p); };
+  mega.addEventListener('pointerover', pick); mega.addEventListener('focusin', pick);
 }
 
 function initSlider() {

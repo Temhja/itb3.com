@@ -12,11 +12,10 @@ const CONFIG = {
 };
 ```
 
-### 2. Update admin email in PHP
-In `api/order.php` and `api/contact.php`:
-```php
-@mail('YOUR_EMAIL@...
-```
+### 2. New-order alerts
+Open `/admin/` → الإشعارات: turn on phone/desktop alerts per device, set the alert emails, and press "إرسال تجربة".
+Settings, the push key pair and the devices are stored in `data/notify.json` on the server (never in the repo). Deleting it disconnects every device.
+If mail from PHP `mail()` lands in spam, enter a Hostinger mailbox on the same screen to send through SMTP.
 
 ### 3. Admin panel
 - URL: `yourdomain.com/admin/`

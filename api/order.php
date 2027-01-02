@@ -3,6 +3,7 @@ date_default_timezone_set('Asia/Baghdad');
 header('Content-Type: application/json');
 require __DIR__.'/_auth.php';
 require __DIR__.'/_user.php';
+require __DIR__.'/_notify.php';
 $of = __DIR__.'/../data/orders.json';
 $pf = __DIR__.'/../data/products.json';
 function load($f){if(!file_exists($f))return[];$r=file_get_contents($f);return json_decode($r,true)?:[];}
@@ -48,7 +49,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if($chk['flags'])$order['price_flags']=$chk['flags'];
   if($clientTotal!==$total)$order['client_total']=$clientTotal;
   $orders=load($of);$orders[]=$order;$saved=save($of,$orders);
-  @mail('info@itb3.com',"طلب جديد ITB3 — $oid","الاسم: $name\nالهاتف: $phone\nالإجمالي: $total\nالسلة:\n$cart","From: noreply@itb3.com\r\nContent-Type: text/plain; charset=UTF-8");
-  echo json_encode(['success'=>$saved!==false,'order_id'=>$oid,'total'=>$total]);exit;
+  echo json_encode(['success'=>$saved!==false,'order_id'=>$oid,'total'=>$total]);
+  // Answer the customer first, then send the alerts (phone push + email): a slow mail server must not hold up checkout.
+  ignore_user_abort(true);if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+  if(function_exists('fastcgi_finish_request'))fastcgi_finish_request();elseif(function_exists('litespeed_finish_request'))litespeed_finish_request();
+  try{notify_new_order($order,$saved!==false);}catch(Throwable $e){error_log('order alert: '.$e->getMessage());}
+  exit;
 }
 echo json_encode(['ok'=>true]);

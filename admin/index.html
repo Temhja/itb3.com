@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin — ITB3</title><link rel="icon" type="image/svg+xml" href="../assets/images/logo/favicon.svg">
 <meta name="theme-color" content="#BB1E50">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/images/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="طلبات ITB3">
 <link rel="stylesheet" href="../assets/css/style.css?v=e922a5e2"><style>
 body{background:var(--bg-gray)}
 .admin-wrap{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
@@ -18,6 +19,20 @@ body{background:var(--bg-gray)}
 .login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg-gray)}
 .login-box{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:40px;width:100%;max-width:380px;text-align:center}
 @media(max-width:768px){.admin-wrap{grid-template-columns:1fr}.adm-side{position:static;height:auto}}
+.i-bell{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4%22/%3E%3C/svg%3E")}
+#ntf-count{background:var(--primary);color:#fff;border-radius:99px;min-width:20px;padding:0 6px;text-align:center;font-size:.75rem;line-height:20px;margin-inline-start:auto}#ntf-count[hidden]{display:none}
+.ntf-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.ntf,.ntf-box{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.ntf.new{border-color:var(--primary)}
+.ntf header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.ntf header strong{color:var(--primary)}.ntf header b{margin-inline-start:auto}
+.ntf mark{background:var(--primary);color:#fff;border-radius:99px;padding:1px 10px;font-size:.75rem}.ntf time,.ntf-box small{color:var(--text-muted);font-size:.78rem}
+.ntf ul{margin:10px 0;border-top:1px solid var(--border)}.ntf li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.86rem}.ntf li span{grid-row:2;color:var(--text-muted);font-size:.8rem}.ntf li em{font-style:normal;font-weight:700}
+.ntf-note{font-size:.84rem;margin-bottom:6px}.ntf footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ntf-empty{color:var(--text-muted);padding:24px;text-align:center;background:#fff;border-radius:var(--radius)}
+.ntf-box h2{font-size:1rem;margin-bottom:6px}.ntf-box p{font-size:.84rem;color:var(--text-muted);margin-bottom:12px}.ntf-box .btn+.btn{margin-top:8px}
+#ntf-devices li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:.86rem}#ntf-devices{margin-top:12px}
+.ntf-msg{display:none;font-size:.84rem;font-weight:600;margin-top:10px}.ntf-box summary{cursor:pointer;font-size:.84rem;margin:10px 0}
+@media(max-width:1000px){.ntf-grid{grid-template-columns:minmax(0,1fr)}.adm-main{padding:18px;min-width:0}}
 </style></head>
 <body class="font-arabic">
 
@@ -38,6 +53,7 @@ body{background:var(--bg-gray)}
     <a class="adm-logo" href="#"><img class="logo-img logo-sm" src="../assets/images/logo/logo-white.svg" alt="اطبع.com — ITB3" width="110" height="50"> <span style="font-size:0.65rem;color:rgba(255,255,255,0.4)">Admin</span></a>
     <nav class="adm-nav">
       <a class="adm-lnk on" href="#" onclick="showTab('dash')"><i class="i i-chart"></i> الرئيسية</a>
+      <a class="adm-lnk" href="#" id="ntf-link" onclick="showTab('notify')"><i class="i i-bell"></i> الإشعارات <span id="ntf-count" hidden>0</span></a>
       <a class="adm-lnk" href="#" onclick="showTab('orders')"><i class="i i-box"></i> الطلبات</a>
       <a class="adm-lnk" href="#" onclick="showTab('prices')"><i class="i i-coin"></i> الأسعار</a>
       <a class="adm-lnk" href="#" onclick="showTab('settings')"><i class="i i-gear"></i> الإعدادات</a>
@@ -59,6 +75,24 @@ body{background:var(--bg-gray)}
       </div>
       <h3 style="font-size:0.95rem;margin-bottom:12px">آخر الطلبات</h3>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>المحافظة</th><th>الإجمالي</th><th>الحالة</th><th>تحديث</th></tr></thead><tbody id="dash-orders"></tbody></table></div>
+    </div>
+
+    <div class="tab" id="tab-notify">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><h1 style="font-size:1.2rem">الإشعارات</h1><button class="btn btn-outline btn-sm" id="ntf-all">تأشير الكل كمقروء</button></div>
+      <div class="ntf-grid">
+        <section id="ntf-list"><p class="ntf-empty">جاري التحميل...</p></section>
+        <div>
+          <div class="ntf-box"><h2>إشعار على الموبايل أو الكمبيوتر</h2><p>يوصلك من يصير طلب، حتى لو الصفحة مسدودة. فعّله من كل جهاز تريده.</p>
+            <button class="btn btn-primary btn-full" id="ntf-enable">تفعيل على هذا الجهاز</button><button class="btn btn-outline btn-full" id="ntf-test">إرسال تجربة</button>
+            <div class="ntf-msg" id="ntf-msg" role="status"></div><ul id="ntf-devices"></ul></div>
+          <div class="ntf-box"><h2>الإيميل</h2>
+            <div class="form-group"><label class="form-label" for="ntf-emails">الطلبات توصل إلى (افصل بفارزة ,)</label><input class="form-input" id="ntf-emails" dir="ltr" autocomplete="email"></div>
+            <details><summary>إذا الإيميل ما يوصل أو يروح للـ Spam</summary><p>اكتب إيميل من إيميلات itb3.com على Hostinger مع كلمة مروره، ونرسل منه مباشرة.</p>
+              <div class="form-group"><label class="form-label" for="ntf-smtp-user">إيميل الإرسال</label><input class="form-input" id="ntf-smtp-user" type="email" dir="ltr" autocomplete="off" placeholder="orders@itb3.com"></div>
+              <div class="form-group"><label class="form-label" for="ntf-smtp-pass">كلمة مرور الإيميل</label><input class="form-input" id="ntf-smtp-pass" type="password" dir="ltr" autocomplete="new-password"></div></details>
+            <button class="btn btn-primary btn-full" id="ntf-save">حفظ</button><div class="ntf-msg" id="ntf-email-msg" role="status"></div></div>
+        </div>
+      </div>
     </div>
 
     <div class="tab" id="tab-orders">
@@ -85,7 +119,7 @@ body{background:var(--bg-gray)}
 </div>
 </div>
 
-<script src="../assets/js/i18n.js?v=133947ba"></script><script src="../assets/js/price-calc.js?v=348e6fc9"></script><script src="../assets/js/cart.js?v=e46a5a3c"></script><script src="../assets/js/auth.js?v=5b46d0cb"></script><script src="../assets/js/app.js?v=147656d0"></script>
+<script src="../assets/js/i18n.js?v=133947ba"></script><script src="../assets/js/price-calc.js?v=348e6fc9"></script><script src="../assets/js/cart.js?v=e46a5a3c"></script><script src="../assets/js/auth.js?v=5b46d0cb"></script><script src="../assets/js/app.js?v=147656d0"></script><script src="../assets/js/admin-notify.js?v=517a5404"></script>
 <script>
 const api=async(action,password)=>{const fd=new FormData();fd.append('action',action);if(password!==undefined)fd.append('password',password);const r=await fetch('../api/admin.php',{method:'POST',body:fd});return r.json();};
 const ERR={invalid:'كلمة المرور خاطئة',too_short:'كلمة المرور قصيرة: 10 أحرف على الأقل',locked:'محاولات كثيرة. حاول بعد 15 دقيقة',mismatch:'كلمتا المرور غير متطابقتين',write_failed:'تعذر الحفظ على الخادم'};
@@ -107,7 +141,7 @@ async function doLogout(){await api('logout');location.reload();}
 document.querySelectorAll('#adm-pass,#adm-pass2').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();}));
 boot();
 
-function showTab(t){document.querySelectorAll('.tab').forEach(el=>el.classList.remove('on'));document.querySelectorAll('.adm-lnk').forEach(el=>el.classList.remove('on'));document.getElementById('tab-'+t).classList.add('on');event?.target?.classList.add('on');if(t==='orders'||t==='dash')loadOrders();if(t==='prices')loadPrices();}
+function showTab(t){document.querySelectorAll('.tab').forEach(el=>el.classList.remove('on'));document.querySelectorAll('.adm-lnk').forEach(el=>el.classList.remove('on'));document.getElementById('tab-'+t).classList.add('on');if(t==='notify')document.getElementById('ntf-link').classList.add('on');else event?.target?.classList?.add('on');if(t==='orders'||t==='dash')loadOrders();if(t==='prices')loadPrices();}
 
 async function loadOrders(){
   try{const r=await fetch('../api/order.php?list=1');const d=await r.json();const orders=d.orders||[];
@@ -186,5 +220,5 @@ async function savePrices(){
 
 async function saveSettings(){const p=document.getElementById('s-pass').value;const ok=document.getElementById('settings-ok');if(!p)return;const d=await api('change_password',p);ok.style.display='block';ok.style.color=d.success?'#16a34a':'var(--primary)';ok.textContent=d.success?'✓ تم تغيير كلمة المرور':(ERR[d.error]||'حدث خطأ');if(d.success)document.getElementById('s-pass').value='';setTimeout(()=>ok.style.display='none',3000);}
 
-async function initAdmin(){await loadOrders();try{const m=await (await fetch('../api/contact.php?list=1')).json();document.getElementById('s-msgs').textContent=(m.messages||[]).length;}catch{}}
+async function initAdmin(){await loadOrders();Notify.init();try{const m=await (await fetch('../api/contact.php?list=1')).json();document.getElementById('s-msgs').textContent=(m.messages||[]).length;}catch{}}
 </script></body></html>

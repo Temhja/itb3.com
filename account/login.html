@@ -22,7 +22,7 @@
 </main>
 <script src="../assets/js/i18n.js?v=133947ba"></script><script src="../assets/js/price-calc.js?v=348e6fc9"></script><script src="../assets/js/cart.js?v=e46a5a3c"></script><script src="../assets/js/auth.js?v=5b46d0cb"></script><script src="../assets/js/app.js?v=147656d0"></script>
 <script>
-const ERR={invalid_credentials:'البريد الإلكتروني أو كلمة المرور غير صحيحة',locked:'محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة',email_exists:'البريد الإلكتروني مستخدم مسبقاً',weak_password:'كلمة المرور قصيرة (6 أحرف على الأقل)',invalid_input:'تأكد من الاسم والبريد الإلكتروني',network:'تعذر الاتصال بالخادم. حاول مرة أخرى'};
+const ERR={invalid_credentials:'البريد الإلكتروني أو كلمة المرور غير صحيحة',locked:'محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة',email_exists:'البريد الإلكتروني مستخدم مسبقاً',weak_password:'كلمة المرور قصيرة (8 أحرف على الأقل)',long_password:'كلمة المرور طويلة جداً',invalid_input:'تأكد من الاسم والبريد الإلكتروني',network:'تعذر الاتصال بالخادم. حاول مرة أخرى'};
 // Only follow a redirect that stays on this site.
 const safeRed=()=>{try{const u=new URL(new URLSearchParams(location.search).get('redirect')||'',location.href);return u.origin===location.origin?u.href:null;}catch{return null;}};
 Auth.refresh().then(u=>{if(u)window.location.href=safeRed()||'dashboard.html';});

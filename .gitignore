@@ -3,3 +3,7 @@ data/uploads/
 data/price-live.json
 data/users.json
 data/notify.json
+data/rate.json
+data/setup-code.txt
+data/*.tmp
+data/live-*.json

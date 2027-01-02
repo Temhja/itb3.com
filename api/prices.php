@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
   $index = [];
   foreach ($ix as $id => $row) { if (!is_array($row)) continue; foreach ($row as $k => $v) { $v = (int)$v; if ($v > 0) $index[(string)$id][(string)$k] = $v; } }
-  $ok = file_put_contents(LIVE_FILE, json_encode(['overrides' => $clean, 'index' => $index, 'saved' => date('Y-m-d H:i')], JSON_UNESCAPED_UNICODE), LOCK_EX);
+  $ok = write_atomic(LIVE_FILE, json_encode(['overrides' => $clean, 'index' => $index, 'saved' => date('Y-m-d H:i')], JSON_UNESCAPED_UNICODE));
   echo json_encode(['success' => $ok !== false]); exit;
 }
 $l = live();

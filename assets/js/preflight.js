@@ -65,7 +65,7 @@ const Preflight = (() => {
     return new Promise((res, rej) => { const im = new Image(); im.onload = () => { res([im.naturalWidth, im.naturalHeight]); URL.revokeObjectURL(im.src); }; im.onerror = rej; im.src = URL.createObjectURL(file); });
   }
 
-  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const PDFJS = '/assets/vendor/pdfjs/' /* our own copy, pdf.js 3.11.174: no outside server can change it */;
   let _pdfjs;
   const loadPdfjs = () => _pdfjs || (_pdfjs = new Promise((res, rej) => {
     if (window.pdfjsLib) return res(window.pdfjsLib);
@@ -126,7 +126,7 @@ const Preflight = (() => {
       let lib;
       try { lib = await loadPdfjs(); } catch { add('warn', t('pdf_lib')); }
       if (lib) try {
-        const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const doc = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false /* CVE-2024-4367: a crafted PDF must not run code */ }).promise;
         add('pass', t('pages', doc.numPages));
         const page = await doc.getPage(1), vp = page.getViewport({ scale: 1 });
         const w = r1(vp.width / 72 * 25.4), h = r1(vp.height / 72 * 25.4), dims = w + ' × ' + h;

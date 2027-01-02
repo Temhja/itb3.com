@@ -18,14 +18,14 @@
 <script src="assets/js/i18n.js?v=133947ba"></script><script src="assets/js/price-calc.js?v=348e6fc9"></script><script src="assets/js/cart.js?v=e46a5a3c"></script><script src="assets/js/auth.js?v=5b46d0cb"></script><script src="assets/js/app.js?v=147656d0"></script>
 <script>
 async function doTrack(){
-  const id=document.getElementById('track-in').value.trim();if(!id)return;
+  const id=document.getElementById('track-in').value.trim();if(!id)return;const safe=id.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const res=document.getElementById('track-result');res.style.display='block';res.innerHTML=`<p style="text-align:center;color:var(--text-muted)" data-i18n="loading">${i18n.t('loading')}</p>`;
   try{const r=await fetch('api/order.php?track='+encodeURIComponent(id));const d=await r.json();
-  if(!d.found){res.innerHTML=`<p style="text-align:center;color:var(--text-muted);padding:16px">لم يُعثر على الطلب <strong>${id}</strong>. تأكد من الرقم أو <a href="contact.html" style="color:var(--primary)">تواصل معنا</a>.</p>`;return;}
+  if(!d.found){res.innerHTML=`<p style="text-align:center;color:var(--text-muted);padding:16px">لم يُعثر على الطلب <strong>${safe}</strong>. تأكد من الرقم أو <a href="contact.html" style="color:var(--primary)">تواصل معنا</a>.</p>`;return;}
   const steps=['pending','printing','finishing','ready','delivered'];const ci=steps.indexOf(d.status);
   const labels={pending:i18n.t('status_pending'),printing:i18n.t('status_printing'),finishing:i18n.t('status_finishing'),ready:i18n.t('status_ready'),delivered:i18n.t('status_delivered')};
   res.innerHTML=`<div style="background:var(--bg-gray);border-radius:var(--radius);padding:20px">
-    <div style="display:flex;justify-content:space-between;margin-bottom:16px"><span style="font-weight:700">طلب رقم: <span style="color:var(--primary)">${id}</span></span><span style="font-size:0.8rem;color:var(--text-muted)">${d.date||''}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px"><span style="font-weight:700">طلب رقم: <span style="color:var(--primary)">${safe}</span></span><span style="font-size:0.8rem;color:var(--text-muted)">${d.date||''}</span></div>
     <div style="display:flex;flex-direction:column;gap:6px">${steps.map((s,i)=>`<div style="display:flex;gap:12px;padding:12px;border-radius:8px;background:${i===ci?'var(--primary-light)':i<ci?'rgba(22,163,74,0.05)':'#fff'};border:1.5px solid ${i===ci?'var(--primary)':i<ci?'rgba(22,163,74,0.3)':'var(--border)'}">
       <div style="width:20px;height:20px;border-radius:50%;background:${i<=ci?i===ci?'var(--primary)':'var(--green)':'var(--border)'};flex-shrink:0;margin-top:1px"></div>
       <span style="font-weight:${i===ci?'700':'500'};color:${i===ci?'var(--primary)':i<ci?'var(--green)':'var(--text-muted)'}">${labels[s]}</span>

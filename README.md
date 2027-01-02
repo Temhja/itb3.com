@@ -19,8 +19,8 @@ If mail from PHP `mail()` lands in spam, enter a Hostinger mailbox on the same s
 
 ### 3. Admin panel
 - URL: `yourdomain.com/admin/`
-- **First visit:** the panel asks you to choose a password (10+ characters). It is stored only as a hash in `data/admin.json` on the server, never in the repo or the browser.
-- Change it later from the Settings tab.
+- **First visit:** the panel asks for a setup code and a new password (10+ characters). The code is in `data/setup-code.txt`: open it in the Hostinger File Manager. The file deletes itself after setup. The password is stored only as a hash in `data/admin.json` on the server, never in the repo or the browser.
+- Change it later from the Settings tab (needs the current password; signs out every other device).
 - **Forgot it?** Delete `data/admin.json` in the Hostinger File Manager and open `/admin/` again.
 - Orders list, status updates, price saving, messages and design-file downloads all require this login.
 

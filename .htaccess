@@ -1,5 +1,14 @@
 Options -Indexes
 RewriteEngine On
+# Always HTTPS. The host check keeps local testing working.
+RewriteCond %{HTTP_HOST} ^(www\.)?itb3\.com$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^(.*)$ https://itb3.com/$1 [R=301,L]
+# Hidden files and folders (.git, .htaccess, .env) are never served. /.well-known/ stays open for SSL renewal.
+RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+# PHP runs only from api/: a script dropped anywhere else cannot be executed.
+RewriteRule ^(?!api/).*\.(php\d?|phtml|phar)$ - [F,L,NC]
 # data/ holds orders, messages, uploads and the admin password hash: never served directly.
 # Only the public product catalog is readable.
 RewriteRule ^data/(?!products\.json$) - [F,L]
@@ -28,6 +37,14 @@ AddOutputFilterByType DEFLATE text/html text/css application/javascript applicat
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "SAMEORIGIN"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Strict-Transport-Security "max-age=15552000"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+Header always unset X-Powered-By
+# Only this site's own files, plus Google Fonts, may load. An outside service (analytics, pixel, map, video)
+# must be added here or the browser will block it: script-src for its script, connect-src for what it sends,
+# img-src for its tracking image, frame-src for an embed.
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 </IfModule>
 # The service worker and the app manifest must always be fresh, or phones keep an old site.
 <FilesMatch "^(sw\.js|manifest\.webmanifest)$">

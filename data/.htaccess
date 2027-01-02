@@ -1,0 +1,5 @@
+# Second lock on this folder, in case the main .htaccess is ever changed: only products.json is public.
+Options -Indexes
+<FilesMatch "^(?!products\.json$)">
+  Require all denied
+</FilesMatch>

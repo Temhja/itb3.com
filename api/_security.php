@@ -105,8 +105,12 @@ function json_read(string $file): array {
 function live_file(string $name): string {
   $live = DATA_DIR . "/live-$name.json"; $old = DATA_DIR . "/$name.json";
   if (!file_exists($live) && file_exists($old)) {
-    $tmp = $live . '.' . bin2hex(random_bytes(6)) . '.tmp';
-    if (@copy($old, $tmp)) { @chmod($tmp, 0600); @link($tmp, $live); @unlink($tmp); } // link() never replaces a file another request just made
+    // One request copies while the others wait. link() is switched off on Hostinger, so lock and rename.
+    if ($h = @fopen($old, 'r')) {
+      flock($h, LOCK_EX); clearstatcache();
+      if (!file_exists($live)) write_atomic($live, (string)stream_get_contents($h));
+      flock($h, LOCK_UN); fclose($h); clearstatcache();
+    }
     if (!file_exists($live)) return $old; // could not copy: keep working with the old file
   }
   return $live;

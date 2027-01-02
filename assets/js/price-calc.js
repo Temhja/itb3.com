@@ -49,14 +49,16 @@ const PriceCalc = {
       orientations: ['عمودي', 'أفقي'],
     },
     // KABARTMA LAKLI KARTVİZİT — 350 gr. mat kuşe, mat selefon — bidolubaski.com, TL +KDV hariç
+    // HUS, 2 Jan 2027: 84,000 IQD (1400 TL) is the price of 1,000 cards, not 500, and 1,000 is the minimum.
+    // The list read in Nov 2026 had 500:1400, 1000:1666.
     'embossed-business-card': {
       sizes: { '8.3×5.1 سم':1 },
       matrixTL: {
-        '8.3×5.1 سم': { 500:1400, 1000:1666, 2000:2499 },
+        '8.3×5.1 سم': { 1000:1400, 2000:2499 },
       },
       paper: { 'كوشيه مات 350 جرام + سلوفان مات':0 },
-      coating: { 'لاك بارز وجه واحد':0, 'لاك بارز وجهان':{ tl:{ '8.3×5.1 سم': { 500:123, 1000:280, 2000:196 } } } },
-      sides: { 'وجه واحد':0, 'وجهان':{ tl:{ '8.3×5.1 سم': { 500:0, 1000:84, 2000:0 } } } },
+      coating: { 'لاك بارز وجه واحد':0, 'لاك بارز وجهان':{ tl:{ '8.3×5.1 سم': { 1000:280, 2000:196 } } } },
+      sides: { 'وجه واحد':0, 'وجهان':{ tl:{ '8.3×5.1 سم': { 1000:84, 2000:0 } } } },
       orientations: ['عمودي', 'أفقي'],
     },
     // SOFT TOUCH KARTVİZİT — 350 gr. mat kuşe, çift yön — bidolubaski.com, TL +KDV hariç

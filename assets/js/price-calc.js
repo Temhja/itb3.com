@@ -16,7 +16,7 @@ const PriceCalc = {
     markup: 1.5,   // +50% on top of supplier cost (shipping, customs, profit)
     roundTo: 250,  // smallest IQD step shown to customers
   },
-  units: { pcs: { ar:'قطعة', en:'pcs', ku:'دانە' }, kg: { ar:'كغ', en:'kg', ku:'کگم' }, sheets: { ar:'ورقة', en:'sheets', ku:'پەڕە' } },
+  units: { pcs: { ar:'قطعة', one:'قطعة واحدة', few:'قطع', en:'pcs', ku:'دانە' }, kg: { ar:'كغ', en:'kg', ku:'کگم' }, sheets: { ar:'ورقة', en:'sheets', ku:'پەڕە' } },
   toIQD(tl) { const s = this.supplier; return Math.round(tl * s.rate * s.markup / s.roundTo) * s.roundTo; },
   // Quantities offered for one size of a matrix product
   qtysFor(productId, size) {
@@ -214,6 +214,7 @@ const PriceCalc = {
     // ورق الرايز (food wrapping paper) 25×35 cm — prices given by HUS, 1 Dec 2026, per 1,000 sheets:
     //   10,000 sheets: 75,000 colour / 70,000 single colour · 5,000 sheets: 95,000 colour
     'rice-paper': {
+      unit: 'sheets',
       sizes: { '25×35 سم — طباعة ملونة':1, '25×35 سم — لون واحد':1 },
       matrixIQD: {
         '25×35 سم — طباعة ملونة': { 5000:475000, 10000:750000 },
@@ -272,6 +273,7 @@ const PriceCalc = {
     },
     // ANTETLİ — 20.5×29.5 cm, tek renk, 1. hamur 80 gr. (90 gr. +%15)
     'letterhead': {
+      unit: 'sheets',
       sizes: { 'A4 (20.5×29.5 سم)':1 },
       matrixTL: { 'A4 (20.5×29.5 سم)': { 500:600, 1000:750, 2000:1150, 3000:1500, 5000:2200, 7500:3200, 10000:4000, 15000:5900, 20000:7500 } },
       paper: { 'ورق أبيض 80 جرام':0, 'ورق أبيض 90 جرام':{ pct:0.15 } },
@@ -439,6 +441,26 @@ const PriceCalc = {
   },
 
   getTable(productId) { return this.tables[productId] || null; },
+
+  // What menus, cards and search show: the smallest quantity sold and its lowest total, or null when there is no price.
+  // api/page.php prices() does the same for Google; keep the two equal.
+  minOffer(productId) {
+    const tbl = this.tables[productId];
+    if (!tbl || tbl.onRequest) return null;
+    const qty = Math.min(...Object.keys(tbl.base).map(Number)), totals = [];
+    Object.keys(tbl.sizes).forEach(size => Object.keys(tbl.paper).forEach(paper => Object.keys(tbl.coating).forEach(coating => Object.keys(tbl.sides).forEach(sides => {
+      const r = this.calculate(productId, size, qty, paper, coating, sides);
+      if (r.total > 0 && !r.unavailable) totals.push(r.total);
+    }))));
+    return totals.length ? { qty, total: Math.min(...totals) } : null;
+  },
+  // "3,000 قطعة", with the Arabic forms for 1 and 3 to 10
+  qtyLabel(productId, qty, lang = 'ar') {
+    const key = (this.tables[productId] || {}).unit || 'pcs', u = this.units[key] || this.units.pcs;
+    if (lang === 'ar' && qty === 1 && u.one) return u.one;
+    if (lang === 'en' && qty === 1 && key === 'pcs') return '1 pc';
+    return `${qty.toLocaleString('en-US')} ${lang === 'ar' && qty >= 3 && qty <= 10 && u.few ? u.few : u[lang] || u.ar}`;
+  },
 };
 
 // Matrix products: derive the per-unit `base` table (used by product cards, sorting and the

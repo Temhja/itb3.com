@@ -48,6 +48,12 @@ function prices(string $id): array {
   return $by ? ['by' => $by, 'size' => $size, 'rows' => $sizes[$size], 'one' => count($sizes) < 2, 'low' => min($ix[$id]), 'high' => max($ix[$id]), 'n' => count($ix[$id])] : [];
 }
 
+// "3,000 قطعة": same wording as PriceCalc.qtyLabel in assets/js/price-calc.js
+function qty_ar(string $id, int $q): string {
+  if (in_array($id, ['rice-paper', 'letterhead'], true)) return number_format($q).' ورقة';
+  return $q === 1 ? 'قطعة واحدة' : number_format($q).($q >= 3 && $q <= 10 ? ' قطع' : ' قطعة');
+}
+
 $type = str_starts_with($path, '/products') ? 'list' : ($path === '/product.html' ? 'product' : 'home');
 $file = ['home' => 'index.html', 'list' => 'products/index.html', 'product' => 'product.html'][$type];
 $html = (string)file_get_contents(ROOT.'/'.$file);
@@ -109,7 +115,7 @@ if ($type === 'product') {
   $extra .= '<p class="seo-links">'.implode('', array_map(fn($x) => '<a href="'.h(url_cat($x['id'])).'">'.h($x['name']['ar']).'</a>', $cats)).'</p>';
   $html = preg_replace('~<h1 data-i18n="nav_products"></h1>~', '<h1 data-i18n="nav_products">'.h($h1).'</h1>', $html, 1);
   $items = implode('', array_map(function ($p) { $pr = prices($p['id']);
-    return '<div class="product-card"><a class="product-card__img" href="'.h(url_product($p['id'])).'"><img src="/'.h(photo($p)).'" alt="'.h($p['name']['ar']).'" loading="lazy" width="400" height="300"></a><div class="product-card__body"><div class="product-card__name"><a href="'.h(url_product($p['id'])).'">'.h($p['name']['ar']).'</a></div>'.($pr ? '<p>يبدأ من '.iqd(reset($pr['by'])).'</p>' : '').'</div></div>'; }, $list));
+    return '<div class="product-card"><a class="product-card__img" href="'.h(url_product($p['id'])).'"><img src="/'.h(photo($p)).'" alt="'.h($p['name']['ar']).'" loading="lazy" width="400" height="300"></a><div class="product-card__body"><div class="product-card__name"><a href="'.h(url_product($p['id'])).'">'.h($p['name']['ar']).'</a></div>'.($pr ? '<p>يبدأ من '.iqd(reset($pr['by'])).' / '.h(qty_ar($p['id'], key($pr['by']))).'</p>' : '').'</div></div>'; }, $list));
   $html = preg_replace_callback('~(id="products-grid">)<div.*?</div>~s', fn($m) => $m[1].$items, $html, 1);
   $ld[] = ['@type' => 'ItemList', 'itemListElement' => array_map(fn($p, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE.url_product($p['id']), 'name' => $p['name']['ar']], array_values($list), array_keys(array_values($list)))];
 } else {

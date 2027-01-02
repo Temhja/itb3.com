@@ -170,9 +170,8 @@ function initMobileMenu() {
 // Desktop: each category opens a panel of its products with photo and price, plus a large preview.
 // Phone: the drawer goes category → products, and searches as you type.
 const menuPrice = p => {
-  const tbl = PriceCalc.getTable(p.id);
-  if (!tbl || tbl.onRequest) return i18n.t('price_on_request');
-  return `${i18n.t('from')} <b>${i18n.fmt(tbl.base[Math.max(...Object.keys(tbl.base).map(Number))] || 0)}</b> ${i18n.t('per_unit')}`;
+  const o = PriceCalc.minOffer(p.id); // price of the smallest quantity, with that quantity beside it (never per piece)
+  return o ? `${i18n.t('from')} <b>${i18n.fmt(o.total)}</b> / ${PriceCalc.qtyLabel(p.id, o.qty, i18n.getLang())}` : i18n.t('price_on_request');
 };
 const menuItem = p => `<a href="${root}product.html?id=${p.id}" class="menu-item" data-id="${p.id}"><img src="${root}${webp(p.image)}" alt="" width="64" height="48"><span><strong>${p.name[i18n.getLang()] || p.name.ar}</strong><small>${menuPrice(p)}</small></span></a>`;
 
@@ -295,13 +294,7 @@ function buildCard(p, base = '') {
   const lang = i18n.getLang();
   const name = p.name[lang] || p.name.ar;
   const desc = (p.description[lang] || p.description.ar || '').substring(0, 70);
-  const tbl = PriceCalc.getTable(p.id);
-  let minPrice = 0;
-  if (tbl) {
-    const qtys = Object.keys(tbl.base).map(Number);
-    const maxQty = Math.max(...qtys);
-    minPrice = tbl.base[maxQty] || 0;
-  }
+  const offer = PriceCalc.minOffer(p.id);
   const badge = p.badge ? `<div class="product-badge${p.badge.type === 'new' ? ' badge-new' : p.badge.type === 'hot' ? ' badge-hot' : ''}">${p.badge[lang]||p.badge.ar}</div>` : '';
   const img = p.image || `${base}assets/images/products/placeholder.svg`;
   return `<div class="product-card fade-up">
@@ -313,11 +306,11 @@ function buildCard(p, base = '') {
       <div class="product-card__name"><a href="${base}product.html?id=${p.id}">${name}</a></div>
       <div class="product-card__attrs" id="attrs-${p.id}"></div>
       <div class="product-card__price">
-        ${tbl && tbl.onRequest ? `<div><div class="product-price-val product-price-ask" data-i18n="price_on_request"></div></div>
+        ${!offer ? `<div><div class="product-price-val product-price-ask" data-i18n="price_on_request"></div></div>
         <a href="${base}product.html?id=${p.id}" class="btn-order" data-i18n="ask_price"></a>` : `<div>
           <div class="product-price-from" data-i18n="from"></div>
-          <div class="product-price-val">${i18n.fmt(minPrice)}</div>
-          <div class="product-price-unit" data-i18n="per_unit"></div>
+          <div class="product-price-val">${i18n.fmt(offer.total)}</div>
+          <div class="product-price-unit">/ ${PriceCalc.qtyLabel(p.id, offer.qty, lang)}</div>
         </div>
         <a href="${base}product.html?id=${p.id}" class="btn-order" data-i18n="add_cart"></a>`}
       </div>
@@ -369,8 +362,7 @@ function initAsk(products) {
   const show = () => {
     const q = inp.value.trim(), lang = i18n.getLang(); if (!q) { box.hidden = true; return []; }
     const found = smartFind(q, products).slice(0, 4);
-    box.innerHTML = found.length ? found.map(p => { const tbl = PriceCalc.getTable(p.id); const min = tbl && !tbl.onRequest ? tbl.base[Math.max(...Object.keys(tbl.base).map(Number))] : 0;
-      return `<a href="product.html?id=${p.id}"><img src="${webp(p.image)}" alt="" width="56" height="42" loading="lazy"><span><strong>${p.name[lang] || p.name.ar}</strong><small>${min ? i18n.t('from') + ' ' + i18n.fmt(min) + ' / ' + i18n.t('per_piece') : i18n.t('price_on_request')}</small></span><i class="i i-bolt"></i></a>`; }).join('')
+    box.innerHTML = found.length ? found.map(p => `<a href="product.html?id=${p.id}"><img src="${webp(p.image)}" alt="" width="56" height="42" loading="lazy"><span><strong>${p.name[lang] || p.name.ar}</strong><small>${menuPrice(p)}</small></span><i class="i i-bolt"></i></a>`).join('')
       : `<a href="products/index.html" class="ask__none">${i18n.t('ask_none')}</a>`;
     box.hidden = false; return found;
   };

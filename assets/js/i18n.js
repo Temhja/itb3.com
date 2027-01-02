@@ -213,7 +213,7 @@ const i18n = (() => {
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === cur));
   };
-  const fmt = n => `${Number(n).toLocaleString('ar-IQ')} ${t('currency')}`;
+  const fmt = n => `${Number(n).toLocaleString('en-US')} ${t('currency')}`;
   const init = () => {
     document.documentElement.lang = cur;
     document.documentElement.dir = d[cur].dir;

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المنتجات — ITB3</title><link rel="icon" type="image/svg+xml" href="../assets/images/logo/favicon.svg">
 <meta name="theme-color" content="#BB1E50">
-<link rel="stylesheet" href="../assets/css/style.css?v=e922a5e2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/images/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="اطبع">
+<link rel="stylesheet" href="../assets/css/style.css?v=4e1f95d2"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/images/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="اطبع">
 </head>
 <body class="font-arabic">
 <nav id="main-nav"></nav>
@@ -21,7 +21,7 @@
   <p id="results-count" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:16px"></p>
   <div class="products-grid" id="products-grid"><div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted)" data-i18n="loading"></div></div>
 </div></main>
-<script src="../assets/js/i18n.js?v=133947ba"></script><script src="../assets/js/price-calc.js?v=348e6fc9"></script><script src="../assets/js/cart.js?v=e46a5a3c"></script><script src="../assets/js/auth.js?v=5b46d0cb"></script><script src="../assets/js/app.js?v=147656d0"></script>
+<script src="../assets/js/i18n.js?v=748480f1"></script><script src="../assets/js/price-calc.js?v=38f16f6c"></script><script src="../assets/js/cart.js?v=e46a5a3c"></script><script src="../assets/js/auth.js?v=5b46d0cb"></script><script src="../assets/js/app.js?v=e902d932"></script>
 <script>
 let allP=[],allC=[],curCat='all',curQ='',curSort='';
 async function pageRender(){
@@ -33,8 +33,10 @@ async function pageRender(){
   const hits=curQ?smartFind(curQ,allP):null; // same Iraqi-keyword search as the homepage ask bar
   let prods=(hits||allP).filter(p=>curCat==='all'||p.categoryId===curCat);
   if(curSort==='name')prods.sort((a,b)=>(a.name[lang]||a.name.ar).localeCompare(b.name[lang]||b.name.ar));
-  if(curSort==='price_asc')prods.sort((a,b)=>{const ta=PriceCalc.getTable(a.id),tb=PriceCalc.getTable(b.id);return(ta?Math.min(...Object.values(ta.base)):0)-(tb?Math.min(...Object.values(tb.base)):0);});
-  if(curSort==='price_desc')prods.sort((a,b)=>{const ta=PriceCalc.getTable(a.id),tb=PriceCalc.getTable(b.id);return(tb?Math.max(...Object.values(tb.base)):0)-(ta?Math.max(...Object.values(ta.base)):0);});
+  // sorted by the price shown on the card; products without a price go last
+  const shown=(p,none)=>(PriceCalc.minOffer(p.id)||{total:none}).total;
+  if(curSort==='price_asc')prods.sort((a,b)=>shown(a,1e12)-shown(b,1e12));
+  if(curSort==='price_desc')prods.sort((a,b)=>shown(b,0)-shown(a,0));
   document.getElementById('results-count').textContent=prods.length+({ar:' منتج',en:' products',ku:' بەرهەم'})[lang];
   const grid=document.getElementById('products-grid');
   grid.innerHTML=prods.length?prods.map(p=>buildCard(p,'../')).join(''):`<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted)">${({ar:'لا توجد نتائج',en:'No results',ku:'هیچ ئەنجامێک نییە'})[lang]}</div>`;

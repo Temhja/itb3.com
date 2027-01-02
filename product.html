@@ -5,7 +5,7 @@
 <title>ITB3 — المنتج</title>
 <link rel="icon" type="image/svg+xml" href="assets/images/logo/favicon.svg">
 <meta name="theme-color" content="#BB1E50">
-<link rel="stylesheet" href="assets/css/style.css?v=e922a5e2">
+<link rel="stylesheet" href="assets/css/style.css?v=4e1f95d2">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/images/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="اطبع">
 </head>
 <body class="font-arabic">
@@ -26,12 +26,12 @@
   </div></div>
 </footer>
 
-<script src="assets/js/i18n.js?v=133947ba"></script>
+<script src="assets/js/i18n.js?v=748480f1"></script>
 <script src="assets/js/preflight.js?v=eacadb49"></script>
-<script src="assets/js/price-calc.js?v=348e6fc9"></script>
+<script src="assets/js/price-calc.js?v=38f16f6c"></script>
 <script src="assets/js/cart.js?v=e46a5a3c"></script>
 <script src="assets/js/auth.js?v=5b46d0cb"></script>
-<script src="assets/js/app.js?v=147656d0"></script>
+<script src="assets/js/app.js?v=e902d932"></script>
 <script src="assets/js/templates.js?v=99db91a6"></script>
 <script>
 const SEO_TITLE = document.title; // written by api/page.php
@@ -128,7 +128,6 @@ async function pageRender() {
               return `<div class="qty-option${q===state.qty?' selected':''}" onclick="selectOpt('qty',${q})" data-val="${q}">
                 <div class="qty-option__num">${q.toLocaleString()}</div>
                 <div class="qty-option__price">${i18n.fmt(preview.total)}</div>
-                <div class="qty-option__unit">${i18n.fmt(preview.perUnit)} / <span data-i18n="per_unit"></span></div>
               </div>`;
             }).join('')}
           </div>
@@ -289,10 +288,11 @@ function updatePrice() {
   }
   // Phone buy bar: total and "add to cart" stay in reach while the options scroll.
   let bar = document.getElementById('buy-bar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'buy-bar'; bar.className = 'buy-bar'; bar.innerHTML = `<div><small data-i18n="total_price"></small><strong id="buy-bar-total"></strong></div><button class="btn-add-cart" onclick="addToCart()"><i class="i i-cart"></i> <span data-i18n="add_cart"></span></button>`; document.body.appendChild(bar); document.body.classList.add('has-buy-bar'); i18n.render(); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'buy-bar'; bar.className = 'buy-bar'; bar.innerHTML = `<div><small data-i18n="total_price"></small><span><strong id="buy-bar-total"></strong> <small id="buy-bar-qty"></small></span></div><button class="btn-add-cart" onclick="addToCart()"><i class="i i-cart"></i> <span data-i18n="add_cart"></span></button>`; document.body.appendChild(bar); document.body.classList.add('has-buy-bar'); i18n.render(); }
   bar.hidden = !!r.onRequest; document.body.classList.toggle('has-buy-bar', !r.onRequest);
   document.getElementById('buy-bar-total').textContent = r.onRequest ? '' : i18n.fmt(r.total);
   const lang = i18n.getLang();
+  document.getElementById('buy-bar-qty').textContent = r.onRequest ? '' : '/ ' + PriceCalc.qtyLabel(state.productId, state.qty, lang);
   const totalEl = document.getElementById('price-total');
   const unitEl = document.getElementById('price-unit');
   const bdEl = document.getElementById('price-breakdown');
@@ -309,7 +309,7 @@ function updatePrice() {
     return;
   }
   if (totalEl) totalEl.textContent = i18n.fmt(r.total);
-  if (unitEl) unitEl.textContent = `${i18n.fmt(r.perUnit)} / ${i18n.t('per_unit')} × ${state.qty.toLocaleString()}`;
+  if (unitEl) unitEl.textContent = '/ ' + PriceCalc.qtyLabel(state.productId, state.qty, lang);
   if (bdEl) {
     let rows = `<div class="price-row"><span>${i18n.t('opt_qty')}: ${state.qty}</span><span>${i18n.fmt(r.basePerUnit * state.qty * r.sizeMultiplier)}</span></div>`;
     if (r.paperSurcharge) rows += `<div class="price-row"><span>${state.paper}</span><span>+${i18n.fmt(r.paperSurcharge)}</span></div>`;
@@ -325,7 +325,6 @@ function updatePrice() {
     opt.style.display = pr.unavailable ? 'none' : '';
     const lines = opt.querySelectorAll('div');
     if (lines[1]) lines[1].textContent = i18n.fmt(pr.total);
-    if (lines[2]) lines[2].innerHTML = `${i18n.fmt(pr.perUnit)} / <span data-i18n="per_unit"></span>`;
   });
   i18n.render();
 }
